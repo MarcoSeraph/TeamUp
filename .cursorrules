@@ -1,0 +1,87 @@
+# TeamUp — Amateur Football Club Management Information System
+
+## Project Overview
+- **Name**: TeamUp (业余足球俱乐部管理信息系统)
+- **Architecture**: Koa 2 (backend) + Vue 3 (frontend) monorepo
+- **Build Tool**: Vite 6 for frontend
+- **Node.js**: 20 LTS
+- **Package Manager**: npm
+
+## Repository Structure
+```
+TeamUp/
+├── app.js                  # Koa entry point
+├── package.json            # Root (backend) dependencies
+├── .env / .env.example     # Environment variables
+├── db/
+│   └── init.sql            # MySQL DDL
+├── src/
+│   ├── action/             # Route files (*.action.js)
+│   ├── db/                 # Database pool
+│   ├── middleware/          # Koa middleware
+│   └── util/               # Helpers (response, actionScanner)
+├── server/
+│   └── public/             # Static assets served by koa-static
+└── client/                 # Vue 3 + Vite 6 frontend
+```
+
+## Backend Rules
+1. **Module system**: CommonJS (`require` / `module.exports`). Do NOT use ES Modules (`import`/`export`).
+2. **Framework**: Koa 2 — use `async/await` for all middleware and route handlers.
+3. **Route files**: Every `src/action/*.action.js` file must export a **koa-router** instance. The `actionScanner` utility auto-registers them on startup.
+4. **Database**: `mysql2/promise` connection pool. Always use **parameterized queries** (`?` placeholders) — never concatenate user input into SQL strings.
+5. **Error handling**: All thrown/uncaught errors are caught by the global `errorHandler` middleware. Do NOT swallow errors silently inside route handlers — let them propagate.
+6. **Environment config**: Loaded via `dotenv`. Access with `process.env.KEY`.
+
+## Frontend Rules
+1. **Vue 3 Composition API** with `<script setup lang="ts">` (TypeScript).
+2. **UI library**: Vant 4, import on demand.
+3. **Mobile adaptation**: Write CSS values in **px** (design base **375 px** wide). `postcss-px-to-viewport` auto-converts to `vw` at build time. Do NOT manually write `vw`/`rem`.
+4. **Views**: Place page components in `client/src/views/{module}/{PageName}.vue`.
+5. **State management**: Pinia.
+6. **HTTP client**: Axios with a pre-configured instance that:
+   - Sets `Authorization: Bearer <token>` from local storage.
+   - Intercepts responses and unwraps the `{ code, data, msg }` envelope.
+
+## API Response Format
+All backend endpoints MUST return the unified JSON envelope:
+```json
+{
+  "code": 200,
+  "data": {},
+  "msg": "ok"
+}
+```
+- **Success**: `code: 200`, `data` contains the payload, `msg` is `"ok"` or a custom message.
+- **Failure**: `code: 4xx/5xx`, `data: null`, `msg` describes the error.
+
+Use the helpers in `src/util/response.js`:
+```js
+const { success, fail } = require('../util/response');
+success(ctx, { id: 1 });       // => { code: 200, data: { id: 1 }, msg: 'ok' }
+fail(ctx, 'Not found', 404);   // => { code: 404, data: null, msg: 'Not found' }
+```
+
+## Authentication
+- JWT Bearer token sent in the `Authorization` header: `Authorization: Bearer <token>`.
+- Public paths (login, register) skip token verification.
+- Authenticated routes receive user info via `ctx.state.user` (contains `{ id, username }`).
+- Passwords hashed with **bcryptjs** (cost factor 10).
+
+## Naming Conventions
+| Item | Convention | Example |
+|------|-----------|---------|
+| Route file | `*.action.js` | `auth.action.js` |
+| Vue view | `views/{module}/{PageName}.vue` | `views/match/MatchList.vue` |
+| Database table | lowercase singular | `user`, `match` |
+| API prefix | `/api/{resource}` | `/api/auth/login` |
+
+## Code Style
+- All code comments in **English**.
+- Use `const` by default; `let` only when re-assignment is needed.
+- Prefer destructuring and template literals.
+- Keep route handlers thin — extract business logic into service functions when complexity grows.
+
+## Git
+- Do NOT commit `.env` or `node_modules/`.
+- Keep `server/public/.gitkeep` so the directory is tracked.

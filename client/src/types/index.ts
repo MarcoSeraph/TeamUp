@@ -1,0 +1,141 @@
+export type UserRole = 'admin' | 'editor' | 'member' | 'pending'
+export type MatchType = 'friendly' | 'league' | 'cup'
+export type MatchStatus = 'open' | 'full' | 'closed' | 'completed' | 'cancelled'
+
+export interface UserInfo {
+  id: number
+  username: string
+  nickname: string
+  position: string
+  avatar_url: string
+  phone: string
+  role: UserRole
+}
+
+export interface MatchInfo {
+  id: number
+  title: string
+  match_date: string
+  end_time?: string
+  location: string
+  max_players: number
+  cost_per_person: number
+  description: string
+  status: MatchStatus
+  type: MatchType
+  creator_id: number
+  creator_nickname: string
+  confirmed_count: number
+  waiting_count: number
+  guests_count: number
+  created_at: string
+}
+
+export interface SignupInfo {
+  id: number
+  match_id: number
+  user_id: number
+  status: 'confirmed' | 'waiting' | 'cancelled'
+  nickname: string
+  position: string
+  avatar_url: string
+  guests_count?: number
+  signed_up_at: string
+}
+
+export interface ApiResponse<T = unknown> {
+  code: number
+  data: T
+  msg: string
+}
+
+export interface LoginData {
+  token: string
+  user: UserInfo
+}
+
+export interface RegisterParams {
+  username: string
+  password: string
+  nickname: string
+  position: string
+}
+
+export interface MatchCreateParams {
+  title: string
+  match_date: string
+  location: string
+  max_players: number
+  cost_per_person: number
+  description: string
+  type: MatchType
+}
+
+export interface MatchListData {
+  list: MatchInfo[]
+  total: number
+}
+
+export interface MatchDetailData {
+  match: MatchInfo
+  confirmed: SignupInfo[]
+  waiting: SignupInfo[]
+  my_signup: SignupInfo | null
+}
+
+export interface HomeStats {
+  upcoming_count: number
+  my_signups: number
+  total_played: number
+}
+
+export interface HomeData {
+  stats: HomeStats
+  upcoming_matches: MatchInfo[]
+}
+
+// ---------- Club Management & Stats Types ----------
+
+export interface PlayerInfo extends UserInfo {
+  created_at: string
+}
+
+export interface PlayerAddParams {
+  username: string
+  nickname?: string
+  phone?: string
+  position?: string
+}
+
+export interface MatchPlayerStat {
+  user_id: number
+  nickname: string
+  avatar_url: string
+  position: string
+  goals: number
+  assists: number
+}
+
+export interface MatchStatsSubmitItem {
+  user_id: number
+  goals: number
+  assists: number
+}
+
+export interface LeaderboardEntry {
+  user_id: number
+  nickname: string
+  avatar_url: string
+  position: string
+  total_goals?: number
+  total_assists?: number
+  attended?: number
+  attendance_rate?: number
+}
+
+export interface LeaderboardData {
+  goals: LeaderboardEntry[]
+  assists: LeaderboardEntry[]
+  attendance: LeaderboardEntry[]
+  total_matches: number
+}

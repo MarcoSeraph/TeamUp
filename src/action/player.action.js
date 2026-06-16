@@ -1,0 +1,120 @@
+/**
+ * Player action — Player management (CRUD, role delegation).
+ * Prefix: /api/player
+ *
+ * Only admin / editor roles can add players.
+ * Only admin can change roles.
+ */
+const Router = require('koa-router');
+const bcrypt = require('bcryptjs');
+const pool = require('../db/pool');
+const { success, fail } = require('../util/response');
+
+const router = new Router({ prefix: '/api/player' });
+
+const SALT_ROUNDS = 10;
+const DEFAULT_PASSWORD = '123456';
+const VALID_ROLES = ['admin', 'editor', 'member'];
+
+/**
+ * Middleware: require admin or editor role.
+ */
+async function requireAdminOrEditor(ctx, next) {
+  const userId = ctx.state.user.id;
+  const [rows] = await pool.query('SELECT role FROM `user` WHERE id = ?', [userId]);
+  if (rows.length === 0) return fail(ctx, '用户不存在', 404);
+  const role = rows[0].role;
+  if (role !== 'admin' && role !== 'editor') {
+    return fail(ctx, '权限不足，仅队长或记录员可操作', 403);
+  }
+  ctx.state.user.role = role;
+  return next();
+}
+
+/**
+ * Middleware: require admin role only.
+ */
+async function requireAdmin(ctx, next) {
+  const userId = ctx.state.user.id;
+  const [rows] = await pool.query('SELECT role FROM `user` WHERE id = ?', [userId]);
+  if (rows.length === 0) return fail(ctx, '用户不存在', 404);
+  if (rows[0].role !== 'admin') {
+    return fail(ctx, '权限不足，仅队长可操作', 403);
+  }
+  ctx.state.user.role = rows[0].role;
+  return next();
+}
+
+/**
+ * GET /api/player/list
+ * Returns all users (players) in the club.
+ */
+router.get('/list', async (ctx) => {
+  const [rows] = await pool.query(
+    `SELECT id, username, nickname, phone, avatar_url, position, role, created_at
+     FROM \`user\`
+     ORDER BY
+       FIELD(role, 'admin', 'editor', 'member'),
+       created_at ASC`
+  );
+  success(ctx, rows);
+});
+
+/**
+ * POST /api/player/add
+ * Body: { username, nickname?, phone?, position? }
+ * Requires admin or editor.
+ * Creates a new player with the default password (123456).
+ */
+router.post('/add', requireAdminOrEditor, async (ctx) => {
+  const { username, nickname, phone, position } = ctx.request.body || {};
+
+  if (!username || username.length < 3 || username.length > 50) {
+    return fail(ctx, '用户名必须在3-50个字符之间', 400);
+  }
+
+  // Check duplicate
+  const [existing] = await pool.query('SELECT id FROM `user` WHERE username = ?', [username]);
+  if (existing.length > 0) {
+    return fail(ctx, '该用户名已存在', 409);
+  }
+
+  const passwordHash = await bcrypt.hash(DEFAULT_PASSWORD, SALT_ROUNDS);
+
+  const [result] = await pool.query(
+    `INSERT INTO \`user\` (username, password_hash, nickname, phone, position)
+     VALUES (?, ?, ?, ?, ?)`,
+    [username, passwordHash, nickname || '', phone || '', position || null]
+  );
+
+  success(ctx, { id: result.insertId, username }, '球员添加成功');
+});
+
+/**
+ * PUT /api/player/:id/role
+ * Body: { role: 'admin' | 'editor' | 'member' }
+ * Requires admin. Updates the target user's role.
+ */
+router.put('/:id/role', requireAdmin, async (ctx) => {
+  const targetId = parseInt(ctx.params.id, 10);
+  const { role } = ctx.request.body || {};
+
+  if (!VALID_ROLES.includes(role)) {
+    return fail(ctx, `无效角色，可选: ${VALID_ROLES.join(', ')}`, 400);
+  }
+
+  // Prevent admin from demoting themselves
+  if (targetId === ctx.state.user.id && role !== 'admin') {
+    return fail(ctx, '不能修改自己的角色', 400);
+  }
+
+  const [target] = await pool.query('SELECT id FROM `user` WHERE id = ?', [targetId]);
+  if (target.length === 0) {
+    return fail(ctx, '目标用户不存在', 404);
+  }
+
+  await pool.query('UPDATE `user` SET role = ? WHERE id = ?', [role, targetId]);
+  success(ctx, null, '角色更新成功');
+});
+
+module.exports = router;
