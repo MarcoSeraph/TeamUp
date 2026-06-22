@@ -14,10 +14,10 @@ const SALT_ROUNDS = 10;
 
 /**
  * POST /api/auth/register
- * Body: { username, password, nickname?, phone?, position? }
+ * Body: { username, password, jersey_number?, phone?, position? }
  */
 router.post('/register', async (ctx) => {
-  const { username, password, nickname, phone, position } = ctx.request.body || {};
+  const { username, password, jersey_number, phone, position } = ctx.request.body || {};
 
   // Validate required fields
   if (!username || !password) {
@@ -47,12 +47,12 @@ router.post('/register', async (ctx) => {
 
   // Insert new user
   const [result] = await pool.query(
-    `INSERT INTO \`user\` (username, password_hash, nickname, phone, position)
+    `INSERT INTO \`user\` (username, password_hash, jersey_number, phone, position)
      VALUES (?, ?, ?, ?, ?)`,
     [
       username,
       passwordHash,
-      nickname || '',
+      jersey_number ?? null,
       phone || '',
       position || null,
     ]
@@ -70,7 +70,7 @@ router.post('/register', async (ctx) => {
     user: {
       id: result.insertId,
       username,
-      nickname: nickname || '',
+      jersey_number: jersey_number ?? null,
       role: 'pending',
     },
   }, 'Registration successful');

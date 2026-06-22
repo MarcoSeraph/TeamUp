@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'editor' | 'member' | 'pending'
+export type UserRole = 'admin' | 'captain' | 'editor' | 'member' | 'pending'
 export type MatchType = 'friendly' | 'league' | 'cup'
 export type MatchStatus = 'open' | 'full' | 'closed' | 'completed' | 'cancelled'
 
@@ -10,6 +10,7 @@ export interface UserInfo {
   avatar_url: string
   phone: string
   role: UserRole
+  jersey_number?: number
 }
 
 export interface MatchInfo {
@@ -57,7 +58,7 @@ export interface LoginData {
 export interface RegisterParams {
   username: string
   password: string
-  nickname: string
+  jersey_number?: number
   position: string
 }
 
@@ -102,7 +103,7 @@ export interface PlayerInfo extends UserInfo {
 
 export interface PlayerAddParams {
   username: string
-  nickname?: string
+  jersey_number?: number
   phone?: string
   position?: string
 }
@@ -138,4 +139,57 @@ export interface LeaderboardData {
   assists: LeaderboardEntry[]
   attendance: LeaderboardEntry[]
   total_matches: number
+}
+
+// ---------- Lineup / Tactical Board Types ----------
+
+export interface LineupInfo {
+  id: number
+  match_id: number
+  set_number: number
+  formation: string
+  team_size: number
+  status: 'draft' | 'published'
+  notes: string | null
+  created_by: number
+  creator_nickname?: string
+  published_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface LineupPlayerInfo {
+  id: number
+  lineup_id: number
+  user_id: number
+  pos_x: number
+  pos_y: number
+  position_label: string | null
+  jersey_number: number | null
+  nickname?: string
+  avatar_url?: string
+  position?: string
+}
+
+export interface LineupSetData {
+  set_number: number
+  lineup: LineupInfo | null
+  players: LineupPlayerInfo[]
+}
+
+export interface LineupData {
+  lineups: LineupSetData[]
+}
+
+export interface LineupSaveParams {
+  set_number: number
+  formation: string
+  team_size: number
+  notes?: string
+  players: Array<{
+    user_id: number
+    pos_x: number
+    pos_y: number
+    position_label?: string
+  }>
 }

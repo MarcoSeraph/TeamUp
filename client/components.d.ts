@@ -7,6 +7,10 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    FootballPitch: typeof import('./src/components/tactical/FootballPitch.vue')['default']
+    FormationSelector: typeof import('./src/components/tactical/FormationSelector.vue')['default']
+    PlayerCircle: typeof import('./src/components/tactical/PlayerCircle.vue')['default']
+    PlayerListDrawer: typeof import('./src/components/tactical/PlayerListDrawer.vue')['default']
     PlayerStatsDetail: typeof import('./src/components/PlayerStatsDetail.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

@@ -14,7 +14,7 @@ const router = new Router({ prefix: '/api/player' });
 
 const SALT_ROUNDS = 10;
 const DEFAULT_PASSWORD = '123456';
-const VALID_ROLES = ['admin', 'editor', 'member'];
+const VALID_ROLES = ['admin', 'captain', 'editor', 'member'];
 
 /**
  * Middleware: require admin or editor role.
@@ -51,10 +51,10 @@ async function requireAdmin(ctx, next) {
  */
 router.get('/list', async (ctx) => {
   const [rows] = await pool.query(
-    `SELECT id, username, nickname, phone, avatar_url, position, role, created_at
+    `SELECT id, username, nickname, phone, avatar_url, position, jersey_number, role, created_at
      FROM \`user\`
      ORDER BY
-       FIELD(role, 'admin', 'editor', 'member'),
+       FIELD(role, 'admin', 'captain', 'editor', 'member', 'pending'),
        created_at ASC`
   );
   success(ctx, rows);
@@ -62,12 +62,12 @@ router.get('/list', async (ctx) => {
 
 /**
  * POST /api/player/add
- * Body: { username, nickname?, phone?, position? }
+ * Body: { username, jersey_number?, phone?, position? }
  * Requires admin or editor.
  * Creates a new player with the default password (123456).
  */
 router.post('/add', requireAdminOrEditor, async (ctx) => {
-  const { username, nickname, phone, position } = ctx.request.body || {};
+  const { username, jersey_number, phone, position } = ctx.request.body || {};
 
   if (!username || username.length < 3 || username.length > 50) {
     return fail(ctx, '用户名必须在3-50个字符之间', 400);
@@ -82,9 +82,9 @@ router.post('/add', requireAdminOrEditor, async (ctx) => {
   const passwordHash = await bcrypt.hash(DEFAULT_PASSWORD, SALT_ROUNDS);
 
   const [result] = await pool.query(
-    `INSERT INTO \`user\` (username, password_hash, nickname, phone, position)
+    `INSERT INTO \`user\` (username, password_hash, jersey_number, phone, position)
      VALUES (?, ?, ?, ?, ?)`,
-    [username, passwordHash, nickname || '', phone || '', position || null]
+    [username, passwordHash, jersey_number ?? null, phone || '', position || null]
   );
 
   success(ctx, { id: result.insertId, username }, '球员添加成功');
@@ -115,6 +115,42 @@ router.put('/:id/role', requireAdmin, async (ctx) => {
 
   await pool.query('UPDATE `user` SET role = ? WHERE id = ?', [role, targetId]);
   success(ctx, null, '角色更新成功');
+});
+
+/**
+ * PUT /api/player/:id/jersey-number
+ * Body: { jersey_number: number | null }
+ * Requires admin or captain.
+ */
+router.put('/:id/jersey-number', async (ctx) => {
+  const targetId = parseInt(ctx.params.id, 10);
+  const { jersey_number } = ctx.request.body || {};
+
+  // Role check: admin or captain
+  const userId = ctx.state.user.id;
+  const [userRows] = await pool.query('SELECT role FROM `user` WHERE id = ?', [userId]);
+  if (!userRows.length) return fail(ctx, '用户不存在', 404);
+  if (userRows[0].role !== 'admin' && userRows[0].role !== 'captain') {
+    return fail(ctx, '权限不足：仅队长和管理员可设置号码', 403);
+  }
+
+  // Validate jersey number
+  if (jersey_number !== null && jersey_number !== undefined) {
+    if (typeof jersey_number !== 'number' || jersey_number < 0 || jersey_number > 999) {
+      return fail(ctx, '球衣号码必须在 0-999 之间', 400);
+    }
+  }
+
+  // Check target exists
+  const [target] = await pool.query('SELECT id FROM `user` WHERE id = ?', [targetId]);
+  if (!target.length) return fail(ctx, '目标用户不存在', 404);
+
+  await pool.query(
+    'UPDATE `user` SET jersey_number = ? WHERE id = ?',
+    [jersey_number ?? null, targetId]
+  );
+
+  success(ctx, { user_id: targetId, jersey_number }, '号码更新成功');
 });
 
 module.exports = router;

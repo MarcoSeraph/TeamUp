@@ -10,6 +10,7 @@ const {
   addForm,
   isAdmin,
   canManage,
+  canManageJersey,
   positionOptions,
   roleLabels,
   roleOptions,
@@ -18,6 +19,7 @@ const {
   submitAddPlayer,
   changeRole,
   approvePlayer,
+  updateJerseyNumber,
 } = usePlayerManagement()
 
 // Position picker
@@ -51,6 +53,7 @@ function onRoleSelect(action: { value: string }) {
 function getRoleBadgeClass(role: string) {
   return {
     admin: 'role-badge-admin',
+    captain: 'role-badge-captain',
     editor: 'role-badge-editor',
     member: 'role-badge-member',
     pending: 'role-badge-pending',
@@ -61,6 +64,30 @@ function getPositionShort(pos: string): string {
   return pos || '-'
 }
 
+// Jersey number editing
+const showJerseyDialog = ref(false)
+const editingJerseyPlayer = ref<{ id: number; name: string } | null>(null)
+const editingJerseyNumber = ref('')
+
+function openJerseyEdit(player: { id: number; nickname: string; username: string; jersey_number?: number }) {
+  if (!canManageJersey.value) return
+  editingJerseyPlayer.value = { id: player.id, name: player.nickname || player.username }
+  editingJerseyNumber.value = player.jersey_number ? String(player.jersey_number) : ''
+  showJerseyDialog.value = true
+}
+
+function confirmJerseyEdit() {
+  if (!editingJerseyPlayer.value) return
+  const num = editingJerseyNumber.value.trim()
+  const parsed = num === '' ? null : parseInt(num, 10)
+  if (parsed !== null && (isNaN(parsed) || parsed < 0 || parsed > 999)) {
+    showToast('号码必须在 0-999 之间')
+    return
+  }
+  updateJerseyNumber(editingJerseyPlayer.value.id, parsed)
+  showJerseyDialog.value = false
+}
+
 function goBack() {
   router.back()
 }
@@ -68,6 +95,7 @@ function goBack() {
 
 <script lang="ts">
 import { ref, computed } from 'vue'
+import { showToast } from 'vant'
 export default {}
 </script>
 
@@ -113,6 +141,14 @@ export default {}
             :key="player.id"
             class="player-card glass-card"
           >
+            <!-- Jersey number -->
+            <div
+              class="player-jersey"
+              :class="{ 'player-jersey--editable': canManageJersey }"
+              @click.stop="openJerseyEdit(player)"
+            >
+              {{ player.jersey_number ?? '-' }}
+            </div>
             <div class="player-avatar">
               {{ (player.nickname || player.username || 'U').charAt(0) }}
             </div>
@@ -245,6 +281,25 @@ export default {}
       @select="onRoleSelect"
     />
 
+    <!-- Jersey Number Dialog -->
+    <van-dialog
+      v-model:show="showJerseyDialog"
+      :title="`球衣号码 — ${editingJerseyPlayer?.name || ''}`"
+      show-cancel-button
+      @confirm="confirmJerseyEdit"
+    >
+      <div class="jersey-dialog-content">
+        <van-field
+          v-model="editingJerseyNumber"
+          type="digit"
+          placeholder="输入号码 (0-999)"
+          maxlength="3"
+          :border="false"
+          class="custom-field"
+        />
+      </div>
+    </van-dialog>
+
     <!-- Bottom spacing -->
     <div style="height: 100px"></div>
   </div>
@@ -316,15 +371,39 @@ export default {}
   padding: 16px;
 }
 
+.player-jersey {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.player-jersey--editable {
+  cursor: pointer;
+}
+
+.player-jersey--editable:active {
+  transform: scale(0.95);
+  background: rgba(245, 158, 11, 0.25);
+}
+
 .player-avatar {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--gradient-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: #fff;
   flex-shrink: 0;
@@ -362,6 +441,11 @@ export default {}
 .role-badge-admin {
   background: rgba(245, 158, 11, 0.15);
   color: var(--color-accent);
+}
+
+.role-badge-captain {
+  background: rgba(59, 130, 246, 0.15);
+  color: #3B82F6;
 }
 
 .role-badge-editor {
@@ -497,6 +581,11 @@ export default {}
   letter-spacing: 1px;
   margin-top: 8px;
   box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+}
+
+/* Jersey Dialog */
+.jersey-dialog-content {
+  padding: 20px 24px;
 }
 
 /* Dark popup */

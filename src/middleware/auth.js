@@ -36,22 +36,26 @@ async function authMiddleware(ctx, next) {
     return next();
   }
 
+  let token;
+
   const authHeader = ctx.get('Authorization');
-  if (!authHeader) {
+  if (authHeader) {
+    // Expect format: "Bearer <token>"
+    const parts = authHeader.split(' ');
+    if (parts.length !== 2 || parts[0] !== 'Bearer') {
+      ctx.status = 200;
+      ctx.body = { code: 401, data: null, msg: 'Invalid Authorization header format. Use: Bearer <token>' };
+      return;
+    }
+    token = parts[1];
+  } else if (ctx.query.token) {
+    // Fallback for SSE EventSource which cannot set custom headers
+    token = ctx.query.token;
+  } else {
     ctx.status = 200;
     ctx.body = { code: 401, data: null, msg: 'Authentication required. No token provided.' };
     return;
   }
-
-  // Expect format: "Bearer <token>"
-  const parts = authHeader.split(' ');
-  if (parts.length !== 2 || parts[0] !== 'Bearer') {
-    ctx.status = 200;
-    ctx.body = { code: 401, data: null, msg: 'Invalid Authorization header format. Use: Bearer <token>' };
-    return;
-  }
-
-  const token = parts[1];
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     // Attach user payload to context state for downstream use

@@ -27,7 +27,8 @@ router.get('/list', async (ctx) => {
        u.username AS creator_username,
        u.nickname AS creator_nickname,
        (SELECT COUNT(*) FROM attendance WHERE match_id = m.id AND status = 'confirmed') AS confirmed_count,
-       (SELECT COALESCE(SUM(guests_count), 0) FROM attendance WHERE match_id = m.id AND status = 'confirmed') AS guests_count
+       (SELECT COALESCE(SUM(guests_count), 0) FROM attendance WHERE match_id = m.id AND status = 'confirmed') AS guests_count,
+       (SELECT COUNT(*) > 0 FROM match_player_stats WHERE match_id = m.id) AS has_stats
      FROM \`match\` m
      LEFT JOIN \`user\` u ON m.creator_id = u.id`;
 
@@ -52,10 +53,23 @@ router.get('/list', async (ctx) => {
   // Get paginated matches with creator info
   const [rows] = await pool.query(querySql, values);
 
-  const list = rows.map(row => ({
-    ...row,
-    guests_count: Number(row.guests_count || 0)
-  }));
+  const list = rows.map(row => {
+    // Auto-close logic: implicitly close if 1 hour past end_time (or match_date + 3 hours if missing)
+    if (row.status === 'open' || row.status === 'full') {
+      const matchStart = new Date(row.match_date);
+      const end = row.end_time ? new Date(row.end_time) : new Date(matchStart.getTime() + 2 * 60 * 60 * 1000);
+      const now = new Date();
+      if (now.getTime() > end.getTime() + 60 * 60 * 1000) {
+        row.status = 'closed';
+        pool.query('UPDATE `match` SET status = "closed" WHERE id = ?', [row.id]).catch(() => {});
+      }
+    }
+    return {
+      ...row,
+      guests_count: Number(row.guests_count || 0),
+      has_stats: Boolean(row.has_stats)
+    };
+  });
 
   success(ctx, {
     list,
@@ -106,6 +120,17 @@ router.get('/:id', async (ctx) => {
      GROUP BY status`,
     [id]
   );
+
+  // Auto-close logic: implicitly close if 1 hour past end_time (or match_date + 3 hours if missing)
+  if (match.status === 'open' || match.status === 'full') {
+    const matchStart = new Date(match.match_date);
+    const end = match.end_time ? new Date(match.end_time) : new Date(matchStart.getTime() + 2 * 60 * 60 * 1000);
+    const now = new Date();
+    if (now.getTime() > end.getTime() + 60 * 60 * 1000) {
+      match.status = 'closed';
+      pool.query('UPDATE `match` SET status = "closed" WHERE id = ?', [id]).catch(() => {});
+    }
+  }
 
   // Build counts object
   const counts = { confirmed: 0, waiting: 0, cancelled: 0 };

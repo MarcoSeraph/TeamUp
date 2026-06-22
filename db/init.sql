@@ -17,7 +17,8 @@ CREATE TABLE `user` (
   `phone` VARCHAR(20) NOT NULL DEFAULT '' COMMENT 'Mobile phone number',
   `avatar_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'Avatar image URL',
   `position` ENUM('GK','CB','LB','RB','CDM','CM','CAM','LW','RW','ST') DEFAULT NULL COMMENT 'Preferred playing position',
-  `role` ENUM('admin','member') NOT NULL DEFAULT 'member' COMMENT 'System role',
+  `jersey_number` INT UNSIGNED DEFAULT NULL COMMENT 'Permanent jersey number',
+  `role` ENUM('admin','captain','editor','member','pending') NOT NULL DEFAULT 'pending' COMMENT 'System role: admin=owner, captain=lineup manager, editor=recorder, member=player, pending=needs approval',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Created time',
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Updated time',
   PRIMARY KEY (`id`),
@@ -77,3 +78,41 @@ CREATE TABLE `finance` (
   KEY `idx_operator` (`operator_id`),
   KEY `idx_type` (`type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Team finance ledger (队费账本)';
+
+-- ----------------------------------------------------------
+-- Lineup table (阵容表)
+-- ----------------------------------------------------------
+CREATE TABLE `lineup` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Lineup ID',
+  `match_id` INT UNSIGNED NOT NULL COMMENT 'Match ID',
+  `set_number` TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Lineup set number (1-3 per match)',
+  `formation` VARCHAR(10) NOT NULL DEFAULT '4-4-2' COMMENT 'Formation e.g. 4-4-2, 3-5-2',
+  `team_size` TINYINT UNSIGNED NOT NULL DEFAULT 11 COMMENT '8 or 11 players',
+  `status` ENUM('draft','published') NOT NULL DEFAULT 'draft' COMMENT 'Draft = editable, published = locked',
+  `notes` TEXT NULL COMMENT 'Captains tactical notes',
+  `created_by` INT UNSIGNED NOT NULL COMMENT 'Creator user ID',
+  `published_at` DATETIME NULL COMMENT 'When published',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Created time',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Updated time',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_match_set` (`match_id`, `set_number`),
+  KEY `idx_match` (`match_id`),
+  KEY `idx_match_status` (`match_id`, `status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Lineup versions for tactical board';
+
+-- ----------------------------------------------------------
+-- Lineup Player table (阵容球员位置表)
+-- ----------------------------------------------------------
+CREATE TABLE `lineup_player` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Record ID',
+  `lineup_id` INT UNSIGNED NOT NULL COMMENT 'Lineup ID',
+  `user_id` INT UNSIGNED NOT NULL COMMENT 'Player user ID',
+  `pos_x` DECIMAL(5,2) NOT NULL COMMENT 'X position 0-100%',
+  `pos_y` DECIMAL(5,2) NOT NULL COMMENT 'Y position 0-100%',
+  `position_label` VARCHAR(10) DEFAULT NULL COMMENT 'Position label e.g. GK, CB, ST',
+  `jersey_number` INT UNSIGNED DEFAULT NULL COMMENT 'Jersey number snapshot',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Created time',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_lineup_user` (`lineup_id`, `user_id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Player positions within a lineup';

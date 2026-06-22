@@ -62,6 +62,24 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/profile/ProfilePage.vue'),
     meta: { requiresAuth: true, showTabBar: true },
   },
+  {
+    path: '/match/:id/tactical-board',
+    name: 'TacticalBoard',
+    component: () => import('@/views/lineup/TacticalBoardPage.vue'),
+    meta: { requiresAuth: true, showTabBar: false },
+  },
+  {
+    path: '/match/:id/lineup',
+    name: 'LineupView',
+    component: () => import('@/views/lineup/LineupViewPage.vue'),
+    meta: { requiresAuth: true, showTabBar: false },
+  },
+  {
+    path: '/match/:id/lineup/history',
+    name: 'LineupHistory',
+    component: () => import('@/views/lineup/LineupHistoryPage.vue'),
+    meta: { requiresAuth: true, showTabBar: false },
+  },
 ]
 
 const router = createRouter({

@@ -21,6 +21,8 @@ export default defineConfig({
     },
   },
   server: {
+    host: '0.0.0.0',       // allow LAN access from phone/tablet
+    port: 5173,
     proxy: {
       '/api': {
         target: 'http://localhost:3000',
@@ -31,5 +33,8 @@ export default defineConfig({
   build: {
     outDir: '../server/public',
     emptyOutDir: true,
+  },
+  test: {
+    environment: 'jsdom',
   },
 })

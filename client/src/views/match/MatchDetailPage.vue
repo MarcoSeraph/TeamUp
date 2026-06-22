@@ -21,6 +21,10 @@ const {
   canSignup,
   canClose,
   canRecord,
+  canManageLineup,
+  hasLineup,
+  lineupStatus,
+  lineupSetCount,
   progressPercent,
   loadDetail,
   handleSignup,
@@ -30,6 +34,17 @@ const {
 
 const showGuestsDialog = ref(false)
 const guestsCount = ref(0)
+
+// Count visible action buttons for flex layout
+const actionButtonCount = computed(() => {
+  let count = 0
+  if (canManageLineup.value && (match.value.status === 'open' || match.value.status === 'full')) count++
+  if (hasLineup.value && lineupStatus.value === 'published') count++
+  if (canClose.value) count++
+  if (canSignup.value) count++
+  if ((match.value.status === 'closed' || match.value.status === 'completed') && canRecord.value) count++
+  return count
+})
 
 function openSignupDialog() {
   guestsCount.value = 0
@@ -368,30 +383,53 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Bottom spacer -->
-      <div style="height: 100px"></div>
-    </div>
-
-    <!-- Bottom Action -->
-    <div v-if="!loading && (canSignup || canClose || ((match.status === 'closed' || match.status === 'completed') && canRecord))" class="bottom-action">
-      <div class="action-inner" :class="{ 'flex-actions': canClose && canSignup }">
-        <!-- Close match button (only for creator/admin when match is open/full) -->
+      <!-- Manual Close Button (moved from bottom-action) -->
+      <div v-if="canClose" class="manual-close-section">
         <van-button
-          v-if="canClose"
-          class="close-btn action-btn"
-          :class="{ 'half-width': canSignup }"
+          class="manual-close-btn"
+          type="danger"
+          block
+          round
           :loading="submitting"
           @click="handleCloseMatch"
         >
           结束比赛
         </van-button>
+        <p class="manual-close-hint">未设定结束时间的比赛需要手动结束</p>
+      </div>
+
+      <!-- Bottom spacer -->
+      <div style="height: 100px"></div>
+    </div>
+
+    <!-- Bottom Action -->
+    <div v-if="!loading" class="bottom-action">
+      <div class="action-inner" :class="{ 'flex-actions': actionButtonCount >= 2 }">
+        <!-- Lineup: Tactical Board button (captain/admin, when match is open/full) -->
+        <van-button
+          v-if="canManageLineup && (match.status === 'open' || match.status === 'full')"
+          class="gradient-btn action-btn"
+          :class="{ 'half-width': actionButtonCount >= 2 }"
+          @click="router.push(`/match/${matchId}/tactical-board`)"
+        >
+          📋 {{ hasLineup ? `阵容管理${lineupSetCount > 0 ? ` (${lineupSetCount})` : ''}` : '战术板' }}
+        </van-button>
+
+        <!-- Lineup: View button (all users, when lineup exists) -->
+        <van-button
+          v-if="hasLineup && lineupStatus === 'published'"
+          class="gradient-btn action-btn"
+          :class="{ 'half-width': actionButtonCount >= 2 }"
+          @click="router.push(`/match/${matchId}/lineup`)"
+        >
+          👀 查看阵容
+        </van-button>
 
         <!-- Signup/Cancel button (only when open/full) -->
         <van-button
           v-if="canSignup && !isSignedUp"
-          block
           class="gradient-btn action-btn"
-          :class="{ 'half-width': canClose }"
+          :class="{ 'half-width': actionButtonCount >= 2 }"
           :loading="submitting"
           @click="openSignupDialog"
         >
@@ -399,9 +437,8 @@ onMounted(() => {
         </van-button>
         <van-button
           v-if="canSignup && isSignedUp"
-          block
           class="cancel-btn action-btn"
-          :class="{ 'half-width': canClose }"
+          :class="{ 'half-width': actionButtonCount >= 2 }"
           :loading="submitting"
           @click="handleCancel"
         >
@@ -411,8 +448,8 @@ onMounted(() => {
         <!-- Record/Modify stats button (only when closed/completed and user is admin/editor) -->
         <van-button
           v-if="((match.status === 'closed' || match.status === 'completed') && canRecord)"
-          block
           class="gradient-btn action-btn record-btn"
+          :class="{ 'half-width': actionButtonCount >= 2 }"
           @click="router.push(`/match/${matchId}/stats`)"
         >
           📊 {{ matchStats.length > 0 ? '修改比赛数据' : '记录比赛数据' }}
@@ -880,5 +917,17 @@ onMounted(() => {
   background: rgba(245, 158, 11, 0.12) !important;
   color: var(--color-accent) !important;
   border-color: var(--color-accent) !important;
+}
+
+.manual-close-section {
+  margin: 24px 0 16px;
+  padding: 0 16px;
+}
+
+.manual-close-hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-top: 8px;
 }
 </style>

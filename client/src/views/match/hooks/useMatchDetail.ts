@@ -44,13 +44,24 @@ export function useMatchDetail(matchId: number) {
 
   const canClose = computed(() => {
     const role = userStore.userInfo.role
-    return (isCreator.value || role === 'admin') && (match.value.status === 'open' || match.value.status === 'full')
+    return (isCreator.value || role === 'admin') && (match.value.status === 'open' || match.value.status === 'full') && !match.value.end_time
   })
 
   const canRecord = computed(() => {
     const role = userStore.userInfo.role
     return role === 'admin' || role === 'editor' || isCreator.value
   })
+
+  /** Whether the current user can manage lineups (admin or captain) */
+  const canManageLineup = computed(() => {
+    const role = userStore.userInfo.role
+    return role === 'admin' || role === 'captain'
+  })
+
+  /** Whether a lineup exists for this match */
+  const hasLineup = ref(false)
+  const lineupStatus = ref<string | null>(null)
+  const lineupSetCount = ref(0)
 
   const progressPercent = computed(() => {
     if (match.value.max_players === 0) return 0
@@ -90,11 +101,32 @@ export function useMatchDetail(matchId: number) {
       const foundWaiting = waiting.value.find(p => p.user_id === userId)
       mySignup.value = foundConfirmed || foundWaiting || null
 
+      // Fire-and-forget: check lineup status (don't block)
+      loadLineupStatus()
+
     } catch (error) {
       console.error('Failed to load match detail:', error)
       showToast('加载失败')
     } finally {
       loading.value = false
+    }
+  }
+
+  async function loadLineupStatus() {
+    try {
+      const res = await get<any>(`/lineup/match/${matchId}/active`)
+      const lineups = res.data?.lineups || []
+      // Has lineup if any set has data
+      const filled = lineups.filter((l: any) => l.lineup !== null || l.players?.length > 0)
+      hasLineup.value = filled.length > 0
+      lineupSetCount.value = filled.length
+      // Prefer published over draft for status display
+      const hasPublished = filled.some((l: any) => l.lineup?.status === 'published')
+      lineupStatus.value = hasPublished ? 'published' : filled.length > 0 ? 'draft' : null
+    } catch {
+      hasLineup.value = false
+      lineupStatus.value = null
+      lineupSetCount.value = 0
     }
   }
 
@@ -176,8 +208,13 @@ export function useMatchDetail(matchId: number) {
     canSignup,
     canClose,
     canRecord,
+    canManageLineup,
+    hasLineup,
+    lineupStatus,
+    lineupSetCount,
     progressPercent,
     loadDetail,
+    loadLineupStatus,
     handleSignup,
     handleCancel,
     handleCloseMatch,

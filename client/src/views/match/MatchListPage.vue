@@ -58,6 +58,11 @@ function goCreate() {
   router.push('/match/create')
 }
 
+function canRecordStats(match: any): boolean {
+  const role = userStore.userInfo.role
+  return role === 'admin' || role === 'editor' || match.creator_id === userStore.userInfo.id
+}
+
 onMounted(() => {
   loadMore()
 })
@@ -128,13 +133,21 @@ onMounted(() => {
         >
           <div class="match-item-top">
             <h3 class="match-item-title">{{ match.title }}</h3>
-            <van-tag
-              :type="getStatusType(match.status) as any"
-              round
-              class="match-tag"
-            >
-              {{ getStatusText(match.status) }}
-            </van-tag>
+            <div class="match-tags-container" style="display: flex; gap: 8px; align-items: center;">
+              <span v-if="(match.status === 'closed' || match.status === 'completed') && canRecordStats(match) && match.has_stats" class="stats-status-badge recorded">
+                数据已录入
+              </span>
+              <span v-if="(match.status === 'closed' || match.status === 'completed') && canRecordStats(match) && !match.has_stats" class="stats-status-badge pending">
+                未录入数据
+              </span>
+              <van-tag
+                :type="getStatusType(match.status) as any"
+                round
+                class="match-tag"
+              >
+                {{ getStatusText(match.status) }}
+              </van-tag>
+            </div>
           </div>
 
           <div class="match-item-info">
@@ -419,5 +432,27 @@ onMounted(() => {
   width: 140px;
   height: 40px !important;
   font-size: 14px !important;
+}
+
+.stats-status-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  border: 1.5px solid;
+  display: inline-flex;
+  align-items: center;
+}
+
+.stats-status-badge.recorded {
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+}
+
+.stats-status-badge.pending {
+  background: rgba(245, 158, 11, 0.12) !important;
+  color: var(--color-accent) !important;
+  border-color: var(--color-accent) !important;
 }
 </style>

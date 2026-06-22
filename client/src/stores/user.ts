@@ -58,6 +58,7 @@ export const useUserStore = defineStore('user', () => {
       id: 0,
       username: '',
       nickname: '',
+      jersey_number: undefined,
       position: '',
       avatar_url: '',
       phone: '',

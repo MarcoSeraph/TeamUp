@@ -18,7 +18,7 @@ export function useLeaderboards() {
   const tabs: { key: TabKey; label: string; icon: string }[] = [
     { key: 'goals', label: '金靴', icon: '⚽' },
     { key: 'assists', label: '助攻王', icon: '🅰️' },
-    { key: 'attendance', label: '出勤王', icon: '🏃' },
+    { key: 'attendance', label: '出勤', icon: '🏃' },
   ]
 
   const filters: { key: FilterKey; label: string }[] = [

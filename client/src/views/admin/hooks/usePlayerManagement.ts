@@ -22,6 +22,7 @@ export function usePlayerManagement() {
   const currentUserRole = computed(() => userStore.userInfo.role)
   const isAdmin = computed(() => currentUserRole.value === 'admin')
   const canManage = computed(() => currentUserRole.value === 'admin' || currentUserRole.value === 'editor')
+  const canManageJersey = computed(() => currentUserRole.value === 'admin' || currentUserRole.value === 'captain')
 
   const positionOptions = [
     { text: '守门员 (GK)', value: 'GK' },
@@ -38,6 +39,7 @@ export function usePlayerManagement() {
 
   const roleLabels: Record<UserRole, string> = {
     admin: '队长',
+    captain: '场上队长',
     editor: '记录员',
     member: '球员',
     pending: '待审核',
@@ -45,6 +47,7 @@ export function usePlayerManagement() {
 
   const roleOptions: { text: string; value: UserRole }[] = [
     { text: '队长', value: 'admin' },
+    { text: '场上队长', value: 'captain' },
     { text: '记录员', value: 'editor' },
     { text: '球员', value: 'member' },
     { text: '待审核', value: 'pending' },
@@ -127,6 +130,16 @@ export function usePlayerManagement() {
     }
   }
 
+  async function updateJerseyNumber(playerId: number, jerseyNumber: number | null) {
+    try {
+      await put(`/player/${playerId}/jersey-number`, { jersey_number: jerseyNumber })
+      showToast({ message: '号码已更新', type: 'success' })
+      await fetchPlayers()
+    } catch {
+      // handled by interceptor
+    }
+  }
+
   onMounted(fetchPlayers)
 
   return {
@@ -137,6 +150,7 @@ export function usePlayerManagement() {
     currentUserRole,
     isAdmin,
     canManage,
+    canManageJersey,
     positionOptions,
     roleLabels,
     roleOptions,
@@ -145,5 +159,6 @@ export function usePlayerManagement() {
     submitAddPlayer,
     changeRole,
     approvePlayer,
+    updateJerseyNumber,
   }
 }

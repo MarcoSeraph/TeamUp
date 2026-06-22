@@ -10,7 +10,7 @@ const userStore = useUserStore()
 const username = ref('')
 const password = ref('')
 const confirmPassword = ref('')
-const nickname = ref('')
+const jerseyNumber = ref('')
 const position = ref('')
 const showPositionPicker = ref(false)
 const loading = ref(false)
@@ -61,12 +61,15 @@ async function handleRegister() {
     showToast('两次密码不一致')
     return
   }
-  if (!nickname.value.trim()) {
-    showToast('请输入昵称')
-    return
-  }
   if (!position.value) {
     showToast('请选择场上位置')
+    return
+  }
+
+  const parsedJersey = jerseyNumber.value.trim()
+  const jerseyNum = parsedJersey ? parseInt(parsedJersey, 10) : undefined
+  if (parsedJersey && (isNaN(jerseyNum!) || jerseyNum! < 0 || jerseyNum! > 999)) {
+    showToast('球衣号码必须在 0-999 之间')
     return
   }
 
@@ -77,7 +80,7 @@ async function handleRegister() {
     await userStore.register({
       username: username.value.trim(),
       password: password.value,
-      nickname: nickname.value.trim(),
+      jersey_number: jerseyNum,
       position: position.value,
     })
     closeToast()
@@ -170,15 +173,17 @@ function goBack() {
         </div>
 
         <div class="field-group">
-          <label class="field-label">昵称</label>
+          <label class="field-label">球衣号码</label>
           <van-field
-            v-model="nickname"
-            placeholder="你的球场昵称"
+            v-model="jerseyNumber"
+            type="digit"
+            placeholder="你的球衣号码 (0-999)"
             :border="false"
             class="custom-field"
+            maxlength="3"
           >
             <template #left-icon>
-              <van-icon name="user-o" class="field-icon" />
+              <van-icon name="label-o" class="field-icon" />
             </template>
           </van-field>
         </div>

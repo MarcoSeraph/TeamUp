@@ -1,9 +1,19 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useSSE } from '@/composables/useSSE'
 
 const route = useRoute()
 const router = useRouter()
+
+// Initialize SSE for real-time lineup notifications
+const { connect: connectSSE } = useSSE()
+onMounted(() => {
+  const token = localStorage.getItem('token')
+  if (token) {
+    connectSSE()
+  }
+})
 
 const activeTab = ref(0)
 
