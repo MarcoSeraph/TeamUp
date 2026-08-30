@@ -20,18 +20,49 @@ const {
   changeRole,
   approvePlayer,
   updateJerseyNumber,
+  updateAbilityAndPosition,
 } = usePlayerManagement()
 
-// Position picker
+// Position multi-selector for adding player
 const showPositionPicker = ref(false)
+const selectedPositionsForAdd = ref<string[]>([])
 const positionDisplayValue = computed(() => {
-  const opt = positionOptions.find(o => o.value === addForm.value.position)
-  return opt ? opt.text : ''
+  if (selectedPositionsForAdd.value.length === 0) return ''
+  return selectedPositionsForAdd.value.map(val => {
+    const opt = positionOptions.find(o => o.value === val)
+    return opt ? opt.text.split(' ')[0] : val
+  }).join(', ')
 })
 
-function onPositionConfirm({ selectedValues }: { selectedValues: string[] }) {
-  addForm.value.position = selectedValues[0]
+function confirmPositionsForAdd() {
+  addForm.value.position = selectedPositionsForAdd.value.join(',')
   showPositionPicker.value = false
+}
+
+function handleOpenAddDialog() {
+  selectedPositionsForAdd.value = []
+  openAddDialog()
+}
+
+// Edit Player Ability and Position popup
+const showEditAbilityPopup = ref(false)
+const editingPlayer = ref<any>(null)
+const editingAbilityTier = ref<'A' | 'B' | 'C' | 'D'>('C')
+const editingPositions = ref<string[]>([])
+
+function openEditAbilityDialog(player: any) {
+  if (!isAdmin.value) return // Only admin can edit
+  editingPlayer.value = player
+  editingAbilityTier.value = player.ability_tier || 'C'
+  editingPositions.value = player.position ? player.position.split(',') : []
+  showEditAbilityPopup.value = true
+}
+
+async function saveAbilityAndPosition() {
+  if (!editingPlayer.value) return
+  const posStr = editingPositions.value.join(',')
+  await updateAbilityAndPosition(editingPlayer.value.id, editingAbilityTier.value, posStr)
+  showEditAbilityPopup.value = false
 }
 
 // Role action sheet
@@ -61,7 +92,8 @@ function getRoleBadgeClass(role: string) {
 }
 
 function getPositionShort(pos: string): string {
-  return pos || '-'
+  if (!pos) return '-'
+  return pos.split(',').join(' / ')
 }
 
 // Jersey number editing
@@ -140,6 +172,8 @@ export default {}
             v-for="player in players"
             :key="player.id"
             class="player-card glass-card"
+            :class="{ 'player-card--clickable': isAdmin }"
+            @click="openEditAbilityDialog(player)"
           >
             <!-- Jersey number -->
             <div
@@ -155,6 +189,9 @@ export default {}
             <div class="player-info">
               <div class="player-name-row">
                 <span class="player-name">{{ player.nickname || player.username }}</span>
+                <span v-if="player.ability_tier" class="ability-badge" :class="'ability-badge--' + player.ability_tier">
+                  {{ player.ability_tier }} 档
+                </span>
                 <span class="role-badge" :class="getRoleBadgeClass(player.role)">
                   {{ roleLabels[player.role] || '球员' }}
                 </span>
@@ -179,7 +216,7 @@ export default {}
 
       <!-- FAB: Add Player -->
       <div v-if="canManage" class="fab-wrap">
-        <button class="fab gradient-btn" @click="openAddDialog">
+        <button class="fab gradient-btn" @click="handleOpenAddDialog">
           <van-icon name="plus" size="24" color="#fff" />
         </button>
       </div>
@@ -234,10 +271,20 @@ export default {}
           </div>
 
           <div class="field-group">
+            <label class="field-label">实力定档</label>
+            <van-radio-group v-model="addForm.ability_tier" direction="horizontal" class="custom-radio-group">
+              <van-radio name="A" checked-color="var(--color-primary)">A档</van-radio>
+              <van-radio name="B" checked-color="var(--color-primary)">B档</van-radio>
+              <van-radio name="C" checked-color="var(--color-primary)">C档</van-radio>
+              <van-radio name="D" checked-color="var(--color-primary)">D档</van-radio>
+            </van-radio-group>
+          </div>
+
+          <div class="field-group">
             <label class="field-label">位置</label>
             <van-field
               :model-value="positionDisplayValue"
-              placeholder="选择常用位置（选填）"
+              placeholder="选择常用位置（可多选）"
               :border="false"
               class="custom-field"
               readonly
@@ -258,18 +305,93 @@ export default {}
       </div>
     </van-popup>
 
-    <!-- Position Picker -->
+    <!-- Position Picker (Multi-Select Checkboxes) -->
     <van-popup
       v-model:show="showPositionPicker"
       position="bottom"
       round
       class="dark-popup"
+      :style="{ maxHeight: '70vh' }"
     >
-      <van-picker
-        :columns="positionOptions"
-        @confirm="onPositionConfirm"
-        @cancel="showPositionPicker = false"
-      />
+      <div style="padding: 20px 16px;">
+        <h4 style="margin: 0 0 16px; color: var(--color-text)">选择位置 (可多选)</h4>
+        <van-checkbox-group v-model="selectedPositionsForAdd">
+          <div class="positions-checkbox-grid">
+            <van-checkbox 
+              v-for="opt in positionOptions" 
+              :key="opt.value" 
+              :name="opt.value"
+              checked-color="var(--color-primary)"
+            >
+              {{ opt.text }}
+            </van-checkbox>
+          </div>
+        </van-checkbox-group>
+        <van-button 
+          block 
+          class="submit-btn gradient-btn" 
+          style="margin-top: 20px; height: 44px;"
+          @click="confirmPositionsForAdd"
+        >
+          确定
+        </van-button>
+      </div>
+    </van-popup>
+
+    <!-- Edit Player Ability and Position Popup -->
+    <van-popup
+      v-model:show="showEditAbilityPopup"
+      position="bottom"
+      round
+      :style="{ maxHeight: '85vh' }"
+      class="dark-popup"
+    >
+      <div class="add-dialog">
+        <div class="add-dialog-header">
+          <h3>评估能力与位置</h3>
+          <p class="add-dialog-subtitle">修改球员的实力定档和擅长的场上位置</p>
+        </div>
+
+        <div class="add-form">
+          <div class="field-group">
+            <label class="field-label">球员: {{ editingPlayer?.nickname || editingPlayer?.username }}</label>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">实力档位 (能力定档)</label>
+            <van-radio-group v-model="editingAbilityTier" direction="horizontal" class="custom-radio-group">
+              <van-radio name="A" checked-color="var(--color-primary)">A档 (核心)</van-radio>
+              <van-radio name="B" checked-color="var(--color-primary)">B档 (骨干)</van-radio>
+              <van-radio name="C" checked-color="var(--color-primary)">C档 (常规)</van-radio>
+              <van-radio name="D" checked-color="var(--color-primary)">D档 (娱乐)</van-radio>
+            </van-radio-group>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">擅长位置 (多选)</label>
+            <van-checkbox-group v-model="editingPositions">
+              <div class="positions-checkbox-grid">
+                <van-checkbox 
+                  v-for="opt in positionOptions" 
+                  :key="opt.value" 
+                  :name="opt.value"
+                  checked-color="var(--color-primary)"
+                >
+                  {{ opt.text }}
+                </van-checkbox>
+              </div>
+            </van-checkbox-group>
+          </div>
+
+          <van-button
+            block
+            class="submit-btn gradient-btn"
+            @click="saveAbilityAndPosition"
+          >
+            💾 保存设置
+          </van-button>
+        </div>
+      </div>
     </van-popup>
 
     <!-- Role Action Sheet -->
@@ -625,5 +747,68 @@ export default {}
 
 :deep(.van-action-sheet__gap) {
   background: var(--color-bg) !important;
+}
+
+/* Clickable card */
+.player-card--clickable {
+  cursor: pointer;
+}
+.player-card--clickable:active {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Ability Badge */
+.ability-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+.ability-badge--A {
+  background: rgba(239, 68, 68, 0.15);
+  color: #EF4444;
+}
+.ability-badge--B {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--color-accent);
+}
+.ability-badge--C {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--color-primary);
+}
+.ability-badge--D {
+  background: rgba(107, 114, 128, 0.15);
+  color: var(--color-text-muted);
+}
+
+.custom-radio-group {
+  padding: 8px 12px;
+  background: var(--color-bg-input);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+:deep(.custom-radio-group .van-radio) {
+  margin-right: 0px;
+}
+
+:deep(.custom-radio-group .van-radio__label) {
+  color: var(--color-text) !important;
+}
+
+.positions-checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--color-bg-input);
+  border-radius: var(--radius-md);
+}
+
+:deep(.positions-checkbox-grid .van-checkbox__label) {
+  color: var(--color-text) !important;
 }
 </style>

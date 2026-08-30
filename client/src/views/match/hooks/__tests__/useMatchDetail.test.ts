@@ -22,7 +22,8 @@ describe('useMatchDetail Hook', () => {
 
   it('canClose logic for admins/captains', () => {
     const store = useUserStore();
-    store.login('token', { id: 1, role: 'captain' });
+    store.token = 'token';
+    Object.assign(store.userInfo, { id: 1, role: 'captain' });
     
     const { canClose, match } = useMatchDetail(1);
     

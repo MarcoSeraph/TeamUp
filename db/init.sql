@@ -18,11 +18,16 @@ CREATE TABLE `user` (
   `avatar_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'Avatar image URL',
   `position` ENUM('GK','CB','LB','RB','CDM','CM','CAM','LW','RW','ST') DEFAULT NULL COMMENT 'Preferred playing position',
   `jersey_number` INT UNSIGNED DEFAULT NULL COMMENT 'Permanent jersey number',
+  `age` INT UNSIGNED DEFAULT NULL COMMENT 'Player age (年龄)',
+  `height` INT UNSIGNED DEFAULT NULL COMMENT 'Height in cm',
+  `weight` DECIMAL(5,2) DEFAULT NULL COMMENT 'Weight in kg',
+  `shirt_size` VARCHAR(10) DEFAULT NULL COMMENT 'Shirt size',
   `role` ENUM('admin','captain','editor','member','pending') NOT NULL DEFAULT 'pending' COMMENT 'System role: admin=owner, captain=lineup manager, editor=recorder, member=player, pending=needs approval',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Created time',
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Updated time',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_username` (`username`)
+  UNIQUE KEY `uk_username` (`username`),
+  KEY `idx_jersey_number` (`jersey_number`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='User / Player information';
 
 -- ----------------------------------------------------------
@@ -59,7 +64,8 @@ CREATE TABLE `attendance` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_match_user` (`match_id`, `user_id`),
   KEY `idx_match_status` (`match_id`, `status`),
-  KEY `idx_user` (`user_id`)
+  KEY `idx_user` (`user_id`),
+  KEY `idx_user_status` (`user_id`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Match attendance / waitlist';
 
 -- ----------------------------------------------------------

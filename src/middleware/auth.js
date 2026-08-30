@@ -14,6 +14,9 @@ const jwt = require('jsonwebtoken');
 const PUBLIC_PATHS = [
   '/api/auth/login',
   '/api/auth/register',
+  '/api/auth/wx-login',
+  '/api/auth/wx-bind',
+  '/api/auth/wx-create',
 ];
 
 /**

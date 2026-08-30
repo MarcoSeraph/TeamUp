@@ -1,49 +1,122 @@
 import { setActivePinia, createPinia } from 'pinia';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useUserStore } from '../user';
+import { post } from '@/utils/request';
+
+vi.mock('@/utils/request', () => ({
+  post: vi.fn(),
+  get: vi.fn()
+}));
 
 describe('User Store', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    vi.clearAllMocks();
   });
 
   it('initializes with loggedOut state', () => {
     const store = useUserStore();
     expect(store.isLoggedIn).toBe(false);
-    expect(store.userInfo).toBeNull();
+    expect(store.userInfo.id).toBe(0);
   });
 
-  it('updates state upon login', () => {
+  it('updates state upon login', async () => {
     const store = useUserStore();
-    store.login('mock-token', {
+    const mockUser = {
       id: 1,
       username: 'test',
-      role: 'member'
+      nickname: 'Test User',
+      position: 'Forward',
+      avatar_url: '',
+      phone: '',
+      role: 'member' as const
+    };
+
+    vi.mocked(post).mockResolvedValue({
+      code: 200,
+      msg: 'success',
+      data: {
+        token: 'mock-token',
+        user: mockUser
+      }
     });
+
+    await store.login('test', 'password');
 
     expect(store.isLoggedIn).toBe(true);
     expect(store.token).toBe('mock-token');
-    expect(store.userInfo?.username).toBe('test');
+    expect(store.userInfo.username).toBe('test');
     expect(store.isAdminOrCaptain).toBe(false);
   });
 
-  it('identifies admin or captain roles', () => {
+  it('identifies admin or captain roles', async () => {
     const store = useUserStore();
     
-    store.login('mock-token', { id: 1, username: 'test', role: 'admin' });
+    // Test admin
+    vi.mocked(post).mockResolvedValueOnce({
+      code: 200,
+      msg: 'success',
+      data: {
+        token: 'mock-token',
+        user: {
+          id: 1,
+          username: 'test',
+          nickname: 'Test User',
+          position: '',
+          avatar_url: '',
+          phone: '',
+          role: 'admin'
+        }
+      }
+    });
+    await store.login('admin', 'password');
     expect(store.isAdminOrCaptain).toBe(true);
 
-    store.login('mock-token', { id: 2, username: 'test', role: 'captain' });
+    // Test captain
+    vi.mocked(post).mockResolvedValueOnce({
+      code: 200,
+      msg: 'success',
+      data: {
+        token: 'mock-token',
+        user: {
+          id: 2,
+          username: 'test',
+          nickname: 'Test User',
+          position: '',
+          avatar_url: '',
+          phone: '',
+          role: 'captain'
+        }
+      }
+    });
+    await store.login('captain', 'password');
     expect(store.isAdminOrCaptain).toBe(true);
   });
 
-  it('clears state on logout', () => {
+  it('clears state on logout', async () => {
     const store = useUserStore();
-    store.login('mock-token', { id: 1, username: 'test', role: 'member' });
+    
+    vi.mocked(post).mockResolvedValue({
+      code: 200,
+      msg: 'success',
+      data: {
+        token: 'mock-token',
+        user: {
+          id: 1,
+          username: 'test',
+          nickname: 'Test User',
+          position: '',
+          avatar_url: '',
+          phone: '',
+          role: 'member'
+        }
+      }
+    });
+    await store.login('test', 'password');
     store.logout();
 
     expect(store.isLoggedIn).toBe(false);
     expect(store.token).toBe('');
-    expect(store.userInfo).toBeNull();
+    expect(store.userInfo.id).toBe(0);
   });
 });

@@ -1,0 +1,3 @@
+Starting player insertion at 2026-07-01T14:25:14.178Z
+[Success] Imported "颜扬祎" (ID: 29, Jersey #74, Role: member, Age: 26)
+[Success] Imported "王天旭" (ID: 30, Jersey #24, Role: member, Age: 22)

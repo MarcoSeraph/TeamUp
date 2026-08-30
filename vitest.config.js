@@ -9,6 +9,6 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
     },
-    exclude: ['client/**', 'node_modules/**'],
+    exclude: ['client/**', 'client-mp/**', 'node_modules/**'],
   },
 });

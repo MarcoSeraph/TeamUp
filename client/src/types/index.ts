@@ -11,6 +11,7 @@ export interface UserInfo {
   phone: string
   role: UserRole
   jersey_number?: number
+  ability_tier?: 'A' | 'B' | 'C' | 'D'
 }
 
 export interface MatchInfo {
@@ -30,6 +31,7 @@ export interface MatchInfo {
   waiting_count: number
   guests_count: number
   created_at: string
+  has_stats?: boolean
 }
 
 export interface SignupInfo {
@@ -166,6 +168,7 @@ export interface LineupPlayerInfo {
   pos_y: number
   position_label: string | null
   jersey_number: number | null
+  username?: string
   nickname?: string
   avatar_url?: string
   position?: string
@@ -191,5 +194,7 @@ export interface LineupSaveParams {
     pos_x: number
     pos_y: number
     position_label?: string
+    nickname?: string
+    jersey_number?: number | null
   }>
 }

@@ -47,6 +47,11 @@ const actionButtonCount = computed(() => {
 })
 
 function openSignupDialog() {
+  // Non-friendly matches (league/cup): signup directly, no guest option
+  if (match.value.type !== 'friendly') {
+    handleSignup(0)
+    return
+  }
   guestsCount.value = 0
   showGuestsDialog.value = true
 }
@@ -412,7 +417,7 @@ onMounted(() => {
           :class="{ 'half-width': actionButtonCount >= 2 }"
           @click="router.push(`/match/${matchId}/tactical-board`)"
         >
-          📋 {{ hasLineup ? `阵容管理${lineupSetCount > 0 ? ` (${lineupSetCount})` : ''}` : '战术板' }}
+          {{ hasLineup ? `阵容管理${lineupSetCount > 0 ? ` (${lineupSetCount})` : ''}` : '战术板' }}
         </van-button>
 
         <!-- Lineup: View button (all users, when lineup exists) -->
@@ -422,7 +427,7 @@ onMounted(() => {
           :class="{ 'half-width': actionButtonCount >= 2 }"
           @click="router.push(`/match/${matchId}/lineup`)"
         >
-          👀 查看阵容
+          查看阵容
         </van-button>
 
         <!-- Signup/Cancel button (only when open/full) -->

@@ -16,9 +16,9 @@ const migrations = [
     name: 'Add editor to user.role enum',
     sql: `ALTER TABLE \`user\`
           MODIFY COLUMN \`role\`
-          ENUM('admin','editor','member')
-          NOT NULL DEFAULT 'member'
-          COMMENT 'System role: admin=captain/full, editor=data recorder, member=view-only'`,
+          ENUM('admin','captain','editor','member','pending')
+          NOT NULL DEFAULT 'pending'
+          COMMENT 'System role: admin=owner, captain=lineup manager, editor=recorder, member=player, pending=needs approval'`,
   },
   {
     name: 'Add type column to match table',
@@ -54,9 +54,9 @@ const migrations = [
     name: 'Add pending role to user table',
     sql: `ALTER TABLE \`user\`
           MODIFY COLUMN \`role\`
-          ENUM('admin','editor','member','pending')
+          ENUM('admin','captain','editor','member','pending')
           NOT NULL DEFAULT 'pending'
-          COMMENT 'System role: admin=captain, editor=recorder, member=player, pending=needs approval'`,
+          COMMENT 'System role: admin=owner, captain=lineup manager, editor=recorder, member=player, pending=needs approval'`,
   },
   {
     name: 'Add guests_count to attendance',
@@ -125,6 +125,45 @@ const migrations = [
             KEY \`idx_user\` (\`user_id\`)
           ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             COMMENT='Player positions within a lineup'`,
+  },
+  {
+    name: 'Modify user.position to VARCHAR(255) to support multiple positions',
+    sql: `ALTER TABLE \`user\`
+          MODIFY COLUMN \`position\` VARCHAR(255) DEFAULT NULL
+          COMMENT 'Preferred playing positions, comma-separated e.g. GK,CB,CDM'`,
+  },
+  {
+    name: 'Add ability_tier to user table',
+    sql: `ALTER TABLE \`user\`
+          ADD COLUMN \`ability_tier\` ENUM('A','B','C','D') NOT NULL DEFAULT 'C'
+          COMMENT 'Player ability tier: A=core/key, B=excellent, C=regular, D=beginner'
+          AFTER \`jersey_number\``,
+  },
+  {
+    name: 'Add age column to user table',
+    sql: `ALTER TABLE \`user\`
+          ADD COLUMN \`age\` INT UNSIGNED DEFAULT NULL COMMENT 'Player age (年龄)'
+          AFTER \`jersey_number\``,
+  },
+  {
+    name: 'Add uniform and physical columns to user table',
+    sql: `ALTER TABLE \`user\` 
+          ADD COLUMN \`height\` INT UNSIGNED DEFAULT NULL COMMENT 'Height in cm' AFTER \`jersey_number\`,
+          ADD COLUMN \`weight\` DECIMAL(5,2) DEFAULT NULL COMMENT 'Weight in kg' AFTER \`height\`,
+          ADD COLUMN \`shirt_size\` VARCHAR(10) DEFAULT NULL COMMENT 'Shirt size' AFTER \`weight\`,
+          ADD INDEX \`idx_jersey_number\` (\`jersey_number\`)`,
+  },
+  {
+    name: 'Add idx_user_status index to attendance table',
+    sql: `ALTER TABLE \`attendance\`
+          ADD INDEX \`idx_user_status\` (\`user_id\`, \`status\`)`,
+  },
+  {
+    name: 'Add openid column to user table (WeChat mp login)',
+    sql: `ALTER TABLE \`user\`
+          ADD COLUMN \`openid\` VARCHAR(64) DEFAULT NULL COMMENT 'WeChat openid (mp login)'
+          AFTER \`password_hash\`,
+          ADD UNIQUE KEY \`uk_openid\` (\`openid\`)`,
   },
 ];
 

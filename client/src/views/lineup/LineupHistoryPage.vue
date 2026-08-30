@@ -24,8 +24,8 @@
         >
           <div class="history-card__header">
             <span class="history-version">v{{ history.length - idx }}</span>
-            <van-tag type="primary" size="small">阵容{{ item.set_number }}</van-tag>
-            <van-tag type="success" size="small">{{ item.formation }}</van-tag>
+            <van-tag type="primary">阵容{{ item.set_number }}</van-tag>
+            <van-tag type="success">{{ item.formation }}</van-tag>
             <span class="history-size">{{ item.team_size }}人制</span>
           </div>
           <div class="history-card__meta">

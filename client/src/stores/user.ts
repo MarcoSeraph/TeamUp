@@ -17,6 +17,10 @@ export const useUserStore = defineStore('user', () => {
 
   const isLoggedIn = computed(() => !!token.value)
 
+  const isAdminOrCaptain = computed(() => {
+    return userInfo.value.role === 'admin' || userInfo.value.role === 'captain'
+  })
+
   // Initialize userInfo from localStorage
   const cached = localStorage.getItem('userInfo')
   if (cached) {
@@ -72,6 +76,7 @@ export const useUserStore = defineStore('user', () => {
     token,
     userInfo,
     isLoggedIn,
+    isAdminOrCaptain,
     login,
     register,
     fetchProfile,

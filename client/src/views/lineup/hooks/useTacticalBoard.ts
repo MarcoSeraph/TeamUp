@@ -4,8 +4,8 @@ import type { LineupInfo, LineupPlayerInfo, LineupSetData, LineupSaveParams, Use
 import { getFormationSlots } from '@/views/lineup/data/formationPresets'
 import type { FormationSlot } from '@/views/lineup/data/formationPresets'
 
-const DEFAULT_FORMATION = '4-4-2'
-const DEFAULT_TEAM_SIZE = 11 as const
+const DEFAULT_FORMATION = '2-3-2'
+const DEFAULT_TEAM_SIZE = 8 as const
 
 /** Per-set state for a single lineup */
 interface SetState {
@@ -163,6 +163,8 @@ export function useTacticalBoard(matchId: number) {
           pos_x: p.pos_x,
           pos_y: p.pos_y,
           position_label: p.position_label || undefined,
+          nickname: p.nickname || p.username || undefined,
+          jersey_number: p.jersey_number ?? null,
         })),
       }
 
@@ -189,13 +191,13 @@ export function useTacticalBoard(matchId: number) {
       if (!saved) return false
 
       // Then publish
-      const res = await post<{ lineup: LineupInfo; players: LineupPlayerInfo[] }>(
+      await post<{ lineup: LineupInfo; players: LineupPlayerInfo[] }>(
         `/lineup/match/${matchId}/publish`,
         { set_number: activeSet.value }
       )
       const s = setStates.value[activeSet.value]
       s.status = 'published'
-      s.pitchPlayers = res.data.players || []
+      // Keep pitchPlayers intact — they were already saved by saveDraft() above
       return true
     } finally {
       publishing.value = false
@@ -212,6 +214,20 @@ export function useTacticalBoard(matchId: number) {
       return true
     } catch {
       return false
+    }
+  }
+
+  async function autoGroup(groupCount: number): Promise<boolean> {
+    try {
+      saving.value = true
+      await post(`/lineup/match/${matchId}/auto-group`, {
+        group_count: groupCount,
+        team_size: 8,
+      })
+      await loadAllLineups()
+      return true
+    } finally {
+      saving.value = false
     }
   }
 
@@ -279,6 +295,7 @@ export function useTacticalBoard(matchId: number) {
       pos_y: posY,
       position_label: label,
       jersey_number: player.jersey_number ?? null,
+      username: player.username,
       nickname: player.nickname,
       avatar_url: player.avatar_url,
       position: player.position,
@@ -341,6 +358,7 @@ export function useTacticalBoard(matchId: number) {
     saveDraft,
     publishLineup,
     deleteDraft,
+    autoGroup,
     switchSet,
     applyFormation,
     placePlayer,

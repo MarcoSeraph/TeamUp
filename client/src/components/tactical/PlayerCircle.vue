@@ -16,7 +16,7 @@
   >
     <span class="player-circle__number">{{ displayNumber }}</span>
     <span v-if="positionLabel" class="player-circle__label">{{ positionLabel }}</span>
-    <span v-if="showName" class="player-circle__name">{{ nickname }}</span>
+    <span v-if="showName" class="player-circle__name">{{ username || nickname }}</span>
   </div>
 </template>
 
@@ -27,6 +27,7 @@ const props = withDefaults(defineProps<{
   userId: number
   jerseyNumber?: number | null
   positionLabel?: string | null
+  username?: string
   nickname?: string
   posX: number
   posY: number

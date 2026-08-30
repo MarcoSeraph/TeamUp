@@ -17,6 +17,7 @@ export function usePlayerManagement() {
     nickname: '',
     phone: '',
     position: '' as string,
+    ability_tier: 'C' as 'A' | 'B' | 'C' | 'D',
   })
 
   const currentUserRole = computed(() => userStore.userInfo.role)
@@ -50,7 +51,6 @@ export function usePlayerManagement() {
     { text: '场上队长', value: 'captain' },
     { text: '记录员', value: 'editor' },
     { text: '球员', value: 'member' },
-    { text: '待审核', value: 'pending' },
   ]
 
   async function fetchPlayers() {
@@ -81,12 +81,12 @@ export function usePlayerManagement() {
   }
 
   function openAddDialog() {
-    addForm.value = { username: '', nickname: '', phone: '', position: '' }
+    addForm.value = { username: '', nickname: '', phone: '', position: '', ability_tier: 'C' }
     showAddDialog.value = true
   }
 
   async function submitAddPlayer() {
-    const { username, nickname, phone, position } = addForm.value
+    const { username, nickname, phone, position, ability_tier } = addForm.value
     if (!username.trim() || username.trim().length < 3) {
       showToast('用户名至少3个字符')
       return
@@ -100,6 +100,7 @@ export function usePlayerManagement() {
         nickname: nickname.trim(),
         phone: phone.trim(),
         position: position || undefined,
+        ability_tier,
       })
       closeToast()
       showToast({ message: '球员添加成功 ⚽', type: 'success' })
@@ -140,6 +141,21 @@ export function usePlayerManagement() {
     }
   }
 
+  async function updateAbilityAndPosition(playerId: number, abilityTier: 'A' | 'B' | 'C' | 'D', position: string) {
+    try {
+      showLoadingToast({ message: '更新中...', forbidClick: true, duration: 0 })
+      await put(`/player/${playerId}/ability-and-position`, {
+        ability_tier: abilityTier,
+        position,
+      })
+      closeToast()
+      showToast({ message: '能力和位置更新成功 ⚽', type: 'success' })
+      await fetchPlayers()
+    } catch {
+      closeToast()
+    }
+  }
+
   onMounted(fetchPlayers)
 
   return {
@@ -160,5 +176,6 @@ export function usePlayerManagement() {
     changeRole,
     approvePlayer,
     updateJerseyNumber,
+    updateAbilityAndPosition,
   }
 }

@@ -1,0 +1,79 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^wd-(.*)": "wot-design-uni/components/wd-$1/wd-$1.vue"
+    }
+  },
+  "pages": [
+    {
+      "path": "pages/home/index",
+      "style": { "navigationBarTitleText": "TeamUp", "enablePullDownRefresh": false }
+    },
+    {
+      "path": "pages/match/list",
+      "style": { "navigationBarTitleText": "比赛", "enablePullDownRefresh": true, "backgroundTextStyle": "dark" }
+    },
+    {
+      "path": "pages/stats/leaderboard",
+      "style": { "navigationBarTitleText": "数据" }
+    },
+    {
+      "path": "pages/profile/index",
+      "style": { "navigationBarTitleText": "我的" }
+    },
+    {
+      "path": "pages/match/detail",
+      "style": { "navigationBarTitleText": "比赛详情" }
+    },
+    {
+      "path": "pages/match/create",
+      "style": { "navigationBarTitleText": "创建比赛" }
+    },
+    {
+      "path": "pages/lineup/history",
+      "style": { "navigationBarTitleText": "阵容历史" }
+    },
+    {
+      "path": "pages/login/index",
+      "style": { "navigationBarTitleText": "登录" }
+    }
+  ],
+  "subPackages": [
+    {
+      "root": "pagesTactical",
+      "pages": [
+        { "path": "lineup/view", "style": { "navigationBarTitleText": "阵容" } },
+        { "path": "lineup/board", "style": { "navigationBarTitleText": "战术板" } },
+        { "path": "spike", "style": { "navigationBarTitleText": "Canvas Spike" } }
+      ]
+    },
+      {
+        "root": "pagesAdmin",
+        "pages": [
+          { "path": "admin/match-stats", "style": { "navigationBarTitleText": "比分记录" } },
+          { "path": "admin/players", "style": { "navigationBarTitleText": "球员管理", "enablePullDownRefresh": true, "backgroundTextStyle": "dark" } },
+          { "path": "admin/uniform-stats", "style": { "navigationBarTitleText": "球衣统计" } }
+        ]
+      }
+  ],
+  "tabBar": {
+    "color": "#64748B",
+    "selectedColor": "#10B981",
+    "backgroundColor": "#16213E",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/home/index", "text": "首页" },
+      { "pagePath": "pages/match/list", "text": "比赛" },
+      { "pagePath": "pages/stats/leaderboard", "text": "数据" },
+      { "pagePath": "pages/profile/index", "text": "我的" }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "TeamUp",
+    "navigationBarBackgroundColor": "#16213E",
+    "backgroundColor": "#1A1A2E",
+    "backgroundTextStyle": "dark"
+  }
+}

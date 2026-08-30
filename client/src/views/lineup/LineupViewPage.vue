@@ -57,6 +57,7 @@
               :user-id="player.user_id"
               :jersey-number="player.jersey_number"
               :position-label="player.position_label"
+              :username="player.username"
               :nickname="player.nickname"
               :pos-x="player.pos_x"
               :pos-y="player.pos_y"
@@ -80,7 +81,7 @@
             <span class="player-card__number">
               {{ player.jersey_number ?? '-' }}
             </span>
-            <span class="player-card__name">{{ player.nickname }}</span>
+            <span class="player-card__name">{{ player.username || player.nickname }}</span>
             <span class="player-card__label">{{ player.position_label || '-' }}</span>
           </div>
         </div>

@@ -51,7 +51,7 @@ async function requireAdmin(ctx, next) {
  */
 router.get('/list', async (ctx) => {
   const [rows] = await pool.query(
-    `SELECT id, username, nickname, phone, avatar_url, position, jersey_number, role, created_at
+    `SELECT id, username, nickname, phone, avatar_url, position, jersey_number, age, ability_tier, role, created_at
      FROM \`user\`
      ORDER BY
        FIELD(role, 'admin', 'captain', 'editor', 'member', 'pending'),
@@ -62,15 +62,24 @@ router.get('/list', async (ctx) => {
 
 /**
  * POST /api/player/add
- * Body: { username, jersey_number?, phone?, position? }
+ * Body: { username, jersey_number?, phone?, position?, ability_tier? }
  * Requires admin or editor.
  * Creates a new player with the default password (123456).
  */
 router.post('/add', requireAdminOrEditor, async (ctx) => {
-  const { username, jersey_number, phone, position } = ctx.request.body || {};
+  const { username, jersey_number, age, phone, position, ability_tier } = ctx.request.body || {};
 
   if (!username || username.length < 3 || username.length > 50) {
     return fail(ctx, '用户名必须在3-50个字符之间', 400);
+  }
+
+  // Validate age
+  let playerAge = null;
+  if (age !== undefined && age !== null && age !== '') {
+    playerAge = parseInt(age, 10);
+    if (isNaN(playerAge) || playerAge < 0 || playerAge > 120) {
+      return fail(ctx, '年龄必须是介于 0 到 120 之间的数字', 400);
+    }
   }
 
   // Check duplicate
@@ -79,15 +88,84 @@ router.post('/add', requireAdminOrEditor, async (ctx) => {
     return fail(ctx, '该用户名已存在', 409);
   }
 
+  // Validate ability tier
+  const validTiers = ['A', 'B', 'C', 'D'];
+  const abilityTier = validTiers.includes(ability_tier) ? ability_tier : 'C';
+
   const passwordHash = await bcrypt.hash(DEFAULT_PASSWORD, SALT_ROUNDS);
 
   const [result] = await pool.query(
-    `INSERT INTO \`user\` (username, password_hash, jersey_number, phone, position)
-     VALUES (?, ?, ?, ?, ?)`,
-    [username, passwordHash, jersey_number ?? null, phone || '', position || null]
+    `INSERT INTO \`user\` (username, password_hash, jersey_number, age, phone, position, ability_tier)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [username, passwordHash, jersey_number ?? null, playerAge, phone || '', position || null, abilityTier]
   );
 
-  success(ctx, { id: result.insertId, username }, '球员添加成功');
+  success(ctx, { id: result.insertId, username, ability_tier: abilityTier, age: playerAge }, '球员添加成功');
+});
+
+/**
+ * PUT /api/player/:id/ability-and-position
+ * Body: { ability_tier: 'A'|'B'|'C'|'D', position: string }
+ * Requires admin or editor.
+ */
+router.put('/:id/ability-and-position', requireAdminOrEditor, async (ctx) => {
+  const targetId = parseInt(ctx.params.id, 10);
+  const { ability_tier, position, age } = ctx.request.body || {};
+
+  // Validate ability_tier
+  const validTiers = ['A', 'B', 'C', 'D'];
+  if (ability_tier && !validTiers.includes(ability_tier)) {
+    return fail(ctx, `无效的实力等级，可选: ${validTiers.join(', ')}`, 400);
+  }
+
+  // Validate age
+  let playerAge = undefined;
+  if (age !== undefined) {
+    if (age === null || age === '') {
+      playerAge = null;
+    } else {
+      playerAge = parseInt(age, 10);
+      if (isNaN(playerAge) || playerAge < 0 || playerAge > 120) {
+        return fail(ctx, '年龄必须是介于 0 到 120 之间的数字', 400);
+      }
+    }
+  }
+
+  // Check target exists
+  const [target] = await pool.query('SELECT id FROM `user` WHERE id = ?', [targetId]);
+  if (target.length === 0) {
+    return fail(ctx, '目标用户不存在', 404);
+  }
+
+  // Build fields to update
+  const fields = [];
+  const values = [];
+
+  if (ability_tier !== undefined) {
+    fields.push('ability_tier = ?');
+    values.push(ability_tier);
+  }
+  if (position !== undefined) {
+    fields.push('position = ?');
+    values.push(position ? position.trim() : null);
+  }
+  if (playerAge !== undefined) {
+    fields.push('age = ?');
+    values.push(playerAge);
+  }
+
+  if (fields.length === 0) {
+    return fail(ctx, '没有需要更新的字段', 400);
+  }
+
+  values.push(targetId);
+
+  await pool.query(
+    `UPDATE \`user\` SET ${fields.join(', ')} WHERE id = ?`,
+    values
+  );
+
+  success(ctx, { user_id: targetId, ability_tier, position, age: playerAge }, '球员能力和位置更新成功');
 });
 
 /**

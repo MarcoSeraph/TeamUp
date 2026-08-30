@@ -57,6 +57,12 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, showTabBar: false },
   },
   {
+    path: '/admin/uniform',
+    name: 'UniformStats',
+    component: () => import('@/views/admin/UniformStatsPage.vue'),
+    meta: { requiresAuth: true, showTabBar: false },
+  },
+  {
     path: '/profile',
     name: 'Profile',
     component: () => import('@/views/profile/ProfilePage.vue'),

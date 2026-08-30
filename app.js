@@ -53,9 +53,17 @@ runMigrations().catch(err => {
 // --------------- Start Server ---------------
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`[TeamUp] Server running on http://localhost:${PORT}`);
   console.log(`[TeamUp] Environment: ${process.env.NODE_ENV || 'development'}`);
 });
+
+// --------------- WebSocket (realtime lineup notifications) ---------------
+// 同一 HTTP server 的 upgrade 通道（Task 4.1）；listen 被测试 stub 时跳过
+if (server && typeof server.on === 'function') {
+  const wsServer = require('./src/util/wsServer');
+  wsServer.init(server);
+  console.log('[TeamUp] WebSocket server ready on ws://<host>:' + PORT + '/ws/lineup');
+}
 
 module.exports = app;

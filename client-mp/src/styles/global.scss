@@ -1,0 +1,113 @@
+/**
+ * 全局样式（平移自 client/src/styles/，去除 Vant 覆盖部分）。
+ * 小程序以 page 选择器替代 :root 承载 CSS 变量。
+ */
+page {
+  --color-primary: #10B981;
+  --color-primary-light: #34D399;
+  --color-primary-dark: #059669;
+  --color-accent: #F59E0B;
+  --color-accent-light: #FBBF24;
+  --color-bg: #1A1A2E;
+  --color-bg-card: #16213E;
+  --color-bg-elevated: #0F3460;
+  --color-bg-input: #232946;
+  --color-text: #E2E8F0;
+  --color-text-secondary: #94A3B8;
+  --color-text-muted: #64748B;
+  --color-danger: #EF4444;
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-border: #334155;
+  --color-divider: #1E293B;
+
+  --radius-sm: 16rpx;
+  --radius-md: 24rpx;
+  --radius-lg: 32rpx;
+  --radius-xl: 48rpx;
+
+  --shadow-card: 0 8rpx 40rpx rgba(0, 0, 0, 0.3);
+  --shadow-elevated: 0 16rpx 64rpx rgba(0, 0, 0, 0.4);
+
+  --gradient-primary: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  --gradient-accent: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+  --gradient-dark: linear-gradient(180deg, #1A1A2E 0%, #16213E 100%);
+  --gradient-hero: linear-gradient(135deg, #0F3460 0%, #1A1A2E 50%, #16213E 100%);
+
+  --glass-bg: rgba(22, 33, 62, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 16rpx 64rpx rgba(0, 0, 0, 0.3);
+
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.6;
+  font-size: 28rpx;
+}
+
+/* ===== Utility Classes ===== */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  border: 1rpx solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow);
+}
+
+.gradient-text {
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gradient-btn {
+  background: var(--gradient-primary) !important;
+  border: none !important;
+  color: #fff !important;
+  font-weight: 600 !important;
+  border-radius: var(--radius-md) !important;
+}
+
+/* ===== Animations ===== */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes pulse-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 16rpx rgba(16, 185, 129, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 40rpx rgba(16, 185, 129, 0.6);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12rpx);
+  }
+}
+
+@keyframes gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}

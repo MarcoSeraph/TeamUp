@@ -39,8 +39,8 @@ function getStatusText(status: string): string {
   return map[status] || status
 }
 
-function getStatusType(status: string): string {
-  const map: Record<string, string> = {
+function getStatusType(status: string): 'primary' | 'success' | 'warning' | 'danger' | 'default' {
+  const map: Record<string, 'primary' | 'success' | 'warning' | 'danger' | 'default'> = {
     open: 'success',
     full: 'warning',
     closed: 'default',
@@ -141,7 +141,7 @@ onMounted(() => {
                 未录入数据
               </span>
               <van-tag
-                :type="getStatusType(match.status) as any"
+                :type="getStatusType(match.status)"
                 round
                 class="match-tag"
               >

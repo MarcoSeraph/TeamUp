@@ -164,5 +164,8 @@ export function getFormationNames(teamSize: number): string[] {
 /** Get preset slots for a specific formation */
 export function getFormationSlots(formation: string, teamSize: number): FormationSlot[] {
   const formations = teamSize === 8 ? FORMATIONS_8 : FORMATIONS_11
-  return formations[formation] || []
+  // Mirror posX: preset data is defined from opponent's perspective (looking down),
+  // but the pitch renders from team's perspective (looking up toward opponent's goal).
+  // From team's POV: R = team's right hand = screen right = higher posX.
+  return (formations[formation] || []).map(s => ({ ...s, posX: 100 - s.posX }))
 }

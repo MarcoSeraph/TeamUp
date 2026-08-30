@@ -26,7 +26,10 @@
     <template v-else>
       <!-- Status bar -->
       <div class="status-bar">
-        <van-tag :type="statusBadge.type" size="medium">
+        <span v-if="statusBadge.text === '未保存'" class="status-unsaved-text">
+          {{ statusBadge.text }}
+        </span>
+        <van-tag v-else :type="statusBadge.type" size="medium">
           {{ statusBadge.text }}
         </van-tag>
         <span v-if="creatorNickname" class="status-bar__creator">
@@ -53,21 +56,33 @@
 
       <!-- Editor controls (only in draft mode) -->
       <div v-if="isEditable" class="editor-controls">
-        <div class="control-row">
+        <div class="control-row" style="justify-content: space-between; align-items: center; width: 100%;">
+          <div style="display: flex; gap: 8px;">
+            <van-button
+              size="small"
+              icon="setting-o"
+              @click="showFormationPicker = true"
+            >
+              {{ formation }} · {{ teamSize }}人制
+            </van-button>
+            <van-button
+              v-if="hasLineup"
+              size="small"
+              icon="orders-o"
+              @click="applyFormation"
+            >
+              重置位置
+            </van-button>
+          </div>
           <van-button
             size="small"
-            icon="setting-o"
-            @click="showFormationPicker = true"
+            icon="gem-o"
+            type="primary"
+            class="gradient-btn"
+            style="border: none;"
+            @click="showAutoGroupSheet = true"
           >
-            {{ formation }} · {{ teamSize }}人制
-          </van-button>
-          <van-button
-            v-if="hasLineup"
-            size="small"
-            icon="orders-o"
-            @click="applyFormation"
-          >
-            重置为阵型位置
+            智慧分组
           </van-button>
         </div>
       </div>
@@ -98,6 +113,7 @@
               :user-id="player.user_id"
               :jersey-number="player.jersey_number"
               :position-label="player.position_label"
+              :username="player.username"
               :nickname="player.nickname"
               :pos-x="player.pos_x"
               :pos-y="player.pos_y"
@@ -165,6 +181,7 @@
       :players="unplacedPlayers"
       :assigned-ids="assignedUserIds"
       @select="onPlayerSelect"
+      @add-player-success="onAddPlayerSuccess"
     />
 
     <!-- Player action sheet -->
@@ -172,6 +189,16 @@
       v-model:show="showPlayerActions"
       :actions="playerActions"
       @select="onPlayerAction"
+    />
+
+    <!-- Auto group action sheet -->
+    <van-action-sheet
+      v-model:show="showAutoGroupSheet"
+      :actions="autoGroupActions"
+      cancel-text="取消"
+      title="选择分组方案"
+      class="dark-popup"
+      @select="onAutoGroupSelect"
     />
   </div>
 </template>
@@ -201,6 +228,7 @@ const {
   isEditable, hasLineup,
   loadAllLineups, loadAvailablePlayers,
   saveDraft, publishLineup, deleteDraft,
+  autoGroup,
   switchSet,
   applyFormation, placePlayer, removePlayer,
   updatePlayerPosition, updatePlayerLabel,
@@ -211,6 +239,20 @@ const showFormationPicker = ref(false)
 const showPlayerDrawer = ref(false)
 const showPlayerActions = ref(false)
 const activePlayerId = ref<number | null>(null)
+const showAutoGroupSheet = ref(false)
+
+const autoGroupActions = [
+  { name: '分为 2 组 (各队 8 人)', value: 2 },
+  { name: '分为 3 组 (各队 8 人)', value: 3 },
+]
+
+async function onAutoGroupSelect(action: { name: string; value: number }) {
+  showAutoGroupSheet.value = false
+  const ok = await autoGroup(action.value)
+  if (ok) {
+    showToast({ message: '分组生成成功 ⚽', type: 'success' })
+  }
+}
 
 // ---- Set labels ----
 const setLabels = ['阵容一', '阵容二', '阵容三']
@@ -220,7 +262,7 @@ const setLabels = ['阵容一', '阵容二', '阵容三']
 const statusBadge = computed(() => {
   if (status.value === 'published') return { type: 'success' as const, text: '已发布' }
   if (status.value === 'draft') return { type: 'warning' as const, text: '草稿' }
-  return { type: 'default' as const, text: '新建' }
+  return { type: 'default' as const, text: '未保存' }
 })
 
 const playerActions = computed(() => [
@@ -233,11 +275,9 @@ const playerActions = computed(() => [
 function isSlotAssigned(idx: number): boolean {
   const slot = formationSlots.value[idx]
   if (!slot) return true
-  // Check if any player is near this slot position
-  return pitchPlayers.value.some(p => {
-    const dist = Math.sqrt((p.pos_x - slot.posX) ** 2 + (p.pos_y - slot.posY) ** 2)
-    return dist < 5
-  })
+  // Match by position label: when a player is placed via a slot,
+  // they keep the slot's label even after being dragged, preventing duplicates.
+  return pitchPlayers.value.some(p => p.position_label === slot.label)
 }
 
 function slotStyle(slot: FormationSlot) {
@@ -265,11 +305,18 @@ function onPlayerSelect(player: UserInfo) {
   selectedSlotIndex.value = null
 }
 
+function onAddPlayerSuccess(player: UserInfo) {
+  placePlayer(player, selectedSlotIndex.value)
+  selectedSlotIndex.value = null
+  showPlayerDrawer.value = false
+}
+
 function onPlayerAction(action: { name: string }) {
   if (action.name === '移除球员' && activePlayerId.value !== null) {
     removePlayer(activePlayerId.value)
   }
   activePlayerId.value = null
+  showPlayerActions.value = false
 }
 
 async function onSaveDraft() {
@@ -361,6 +408,13 @@ watch(() => route.params.id, (newId) => {
 .status-bar__creator {
   font-size: 12px;
   color: var(--color-text-muted, #64748B);
+}
+
+.status-unsaved-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted, #64748B);
+  padding: 2px 0;
 }
 
 /* Set switching tabs */

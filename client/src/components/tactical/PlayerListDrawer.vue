@@ -4,9 +4,23 @@
     title="选择球员"
     :actions="[]"
     @update:show="$emit('update:show', $event)"
-    :style="{ maxHeight: '50vh' }"
+    :style="{ maxHeight: '60vh' }"
   >
     <div class="player-drawer">
+      <!-- Add External Player Button -->
+      <div class="player-drawer__actions">
+        <van-button
+          block
+          type="primary"
+          icon="plus"
+          size="normal"
+          class="gradient-btn add-ext-btn"
+          @click="showAddDialog = true"
+        >
+          新增队外球员
+        </van-button>
+      </div>
+
       <div v-if="players.length === 0" class="player-drawer__empty">
         <span style="font-size: 32px;">⚽</span>
         <p>没有可选球员</p>
@@ -35,14 +49,42 @@
           {{ player.jersey_number ?? '-' }}
         </div>
         <div v-if="assignedIds.has(player.id)" class="player-item__badge">
-          <van-tag type="success" size="small">已上场</van-tag>
+          <van-tag type="success">已上场</van-tag>
         </div>
       </div>
     </div>
+
+    <!-- Add External Player Dialog -->
+    <van-dialog
+      v-model:show="showAddDialog"
+      title="新增队外球员"
+      show-cancel-button
+      :before-close="beforeAddDialogClose"
+    >
+      <div class="add-player-form">
+        <van-field
+          v-model="newPlayerName"
+          label="姓名"
+          placeholder="请输入球员姓名"
+          required
+          class="custom-field"
+        />
+        <van-field
+          v-model="newPlayerNumber"
+          label="球衣号码"
+          placeholder="请输入球衣号码(可为空)"
+          type="digit"
+          maxlength="3"
+          class="custom-field"
+        />
+      </div>
+    </van-dialog>
   </van-action-sheet>
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
+import { showToast } from 'vant'
 import type { UserInfo } from '@/types'
 
 defineProps<{
@@ -54,11 +96,59 @@ defineProps<{
 const emit = defineEmits<{
   'update:show': [value: boolean]
   'select': [player: UserInfo]
+  'add-player-success': [player: UserInfo]
 }>()
+
+const showAddDialog = ref(false)
+const newPlayerName = ref('')
+const newPlayerNumber = ref('')
+const loading = ref(false)
 
 function selectPlayer(player: UserInfo) {
   emit('select', player)
   emit('update:show', false)
+}
+
+async function handleAddPlayer(): Promise<boolean> {
+  const name = newPlayerName.value.trim()
+  if (!name) {
+    showToast('请输入球员姓名')
+    return false
+  }
+
+  const mockId = 900000000 + Math.floor(Math.random() * 99999999)
+  const num = newPlayerNumber.value ? parseInt(newPlayerNumber.value, 10) : undefined
+
+  const mockPlayer: UserInfo = {
+    id: mockId,
+    username: name,
+    nickname: name,
+    jersey_number: num,
+    position: '外援',
+    avatar_url: '',
+    phone: '',
+    role: 'member'
+  }
+
+  showToast({ message: '队外球员添加成功 ⚽', type: 'success' })
+  emit('add-player-success', mockPlayer)
+  
+  // Reset form fields
+  newPlayerName.value = ''
+  newPlayerNumber.value = ''
+  return true
+}
+
+const beforeAddDialogClose = (action: string) => {
+  if (action === 'confirm') {
+    return handleAddPlayer()
+  }
+  // Clear fields on cancel
+  if (action === 'cancel') {
+    newPlayerName.value = ''
+    newPlayerNumber.value = ''
+  }
+  return true
 }
 </script>
 
@@ -67,6 +157,38 @@ function selectPlayer(player: UserInfo) {
   padding: 0 0 16px;
   max-height: 50vh;
   overflow-y: auto;
+}
+
+.player-drawer__actions {
+  padding: 12px 20px 4px;
+}
+
+.add-ext-btn {
+  margin-bottom: 8px;
+  height: 40px !important;
+  font-size: 14px !important;
+}
+
+.add-player-form {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--color-bg-card);
+}
+
+.custom-field {
+  background: var(--color-bg-input, rgba(255, 255, 255, 0.05)) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+}
+
+:deep(.custom-field input) {
+  color: var(--color-text, #E2E8F0) !important;
+}
+
+:deep(.custom-field .van-field__label) {
+  color: var(--color-text-secondary, #94A3B8) !important;
 }
 
 .player-drawer__empty {
