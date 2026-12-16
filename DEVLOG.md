@@ -1,5 +1,69 @@
 # DEVLOG
 
+## 2026-10-02
+
+### 登录页「切换其他账号」修复 — 空 bind_ticket 导致的「登录会话已失效」+ 微信换绑（openid 迁移）
+
+现象：在 pending（等待审核）页点「切换其他账号」进入登录页绑定表单，点「立即绑定并登录」只会收到「登录会话已失效，请重试」，请求根本没发出去。
+
+根因是登录页的 `submitBind` / `submitCreate` 有一道纯前端守门：`bindTicket` 为空直接 return。而 `bindTicket` 只由 `POST /auth/wx-login`（status=unbound）写入，`logoutToUnbound()` 却把它清空、同时把 `booted = true` 以阻止自动静默登录（否则 openid 已绑定，会立刻把用户登回旧账号）——于是「切换其他账号」必然停在一个 ticket 为空的表单上。设计上真正缺的是「已绑定的微信如何换号」这条路径：`wx-login` 只会登回旧账号，`wx-bind` 又用 409 拒绝已占用的 openid。
+
+本次按「后端支持换绑」方案落地：登录页带 `switch_account: true` 重新静默登录，服务端在 openid 已绑定时也下发票据（但不下发会话）；`wx-bind` 在账号密码校验通过后，把 openid 从旧账号迁到目标账号（旧账号 openid 置 NULL），迁移的两步写在事务内完成。
+
+**涉及文件:**
+- `src/action/auth.action.js` (MODIFY)：`/wx-login` 新增 `switch_account === true` 分支（不查库、不发会话，只签发携带当前 openid 的 bind_ticket）；`/wx-bind` 重排校验顺序为「查账号 → 验密码 → 查归属 → 迁移」，新增 openid 迁移（`pool.getConnection` + beginTransaction + 两次 UPDATE + commit/rollback/release）；密码错误由 401 改为 400
+- `src/action/__tests__/wx-login.test.js` (MODIFY)：新增 wx-login 切号 2 例（含 `switch_account: 'true'` 字符串不生效的守卫）、wx-bind 换号事务 1 例、换号中途失败回滚 1 例；更新密码错误 401→400、绑定查询顺序、404 查询次数等既有断言
+- `client-mp/src/stores/user.ts` (MODIFY)：`wxLogin(code, options?)` 追加 `switchAccount`，请求体固定带 `switch_account`
+- `client-mp/src/pages/login/index.vue` (MODIFY)：新增 `switchIntent` 状态；`silentLogin` 透传切号意图；`logoutToUnbound` 改为「清 ticket → 置切号意图 → 重新静默登录 → 直接进绑定子视图」；重试按钮改走 `retrySilentLogin()`（原 `@click="silentLogin"` 会把点击事件当参数传入）；切号成功后提示「账号已切换」
+- `client-mp/src/stores/__tests__/user.test.ts` (MODIFY)：新增切号意图 payload 用例 + 普通静默登录必须显式带 `switch_account: false` 的断言
+- `DEVLOG.md` (MODIFY)：本条
+
+**变更内容:**
+- 密码错误改 400 是本次的另一半根因修复：`/auth/wx-bind` 原来对「用户名或密码错误」也回 401，而小程序请求层把任何 401 一律当成会话过期（清 storage + emit + reLaunch 登录页 + toast「登录已过期，请重新登录」），用户只是输错密码却被踢回登录页并丢掉整个流程
+- 换号写库刻意用事务：先 `openid = NULL` 释放 `uk_openid`，再挂到目标账号，中途失败必须回滚，否则旧账号会凭空丢掉微信绑定（对比 `/wx-create` 改名那条「刻意不用事务」的判断：那里失败只是名字难看，这里失败是身份绑定丢失）
+- 迁移只在「密码校验通过」之后发生，防止用错误密码触发写入；目标账号已绑别的微信仍是 409，不允许抢绑
+- 已知取舍（记录未处理）：换号会让旧账号失去微信绑定或自动登录，旧账号密码仍可用（H5）登录；微信注册的账号密码是随机值，其持有者实际上依赖换号者主动告知。另外切号后走「新队员入队」仍会 409（一个微信只允许一个账号），这是产品规则不是缺陷
+- 本地 `.env` 指向 `DB_HOST=localhost / DB_NAME=teamup`，属于本机开发库；本次改动无需任何 DDL 或数据迁移（`openid` 列与 `uk_openid` 唯一键此前已由 `db/migrate_wx_login.sql` 建好），迁移动作只发生在运行时由用户操作触发
+
+**验证:**
+- 后端 `npx vitest run`：8 文件 67 例全绿（wx-login 21 例）
+- 小程序 `cd client-mp && npx vitest run`：59 例全绿；`vue-tsc --noEmit` 0 错
+- 真机/开发者工具待人工验证：pending → 切换其他账号 → 输入另一个账号密码 → 应提示「账号已切换」并进入新账号；旧账号 openid 应变为 NULL
+
+## 2026-10-01
+
+### 微信用户名优化 — 入队可自定 / 留空生成短号 / 后续可改 + 存量迁移
+
+微信新用户走「新队员快捷入队」建号时，`username` 被写成 `wx_<openid>` 占位串（openid 约 28 位，拼接后约 31 字符），该值在「我的」页头像下方以 `@用户名` 直接展示，也出现在球员管理、队服统计等列表的 `@用户名` 上。本次把它改为「入队页选填、留空自动生成 `player_000123` 短号、后续可在「我的」页自助修改」，并一次性清理存量数据。
+
+根因是 `wx-create` 为了满足 `username NOT NULL UNIQUE` 走了最省事的占位路径，而非微信平台限制（微信只限制自动获取昵称/头像/微信号，不限制让用户手填）。`openid` 一直独立存在 `openid` 列，本次不动绑定关系。
+
+**涉及文件:**
+- `src/util/username.js` (ADD)：用户名规则的唯一权威实现。`validateUsername(raw, { current })` 做类型守卫 + 长度 + 保留前缀校验；`buildGeneratedUsername(id)` 出 `player_+补零 6 位 id`；`buildTempUsername(openid)` 出定长 20 字符的建号占位名；`buildFallbackUsername(id)` 出冲突降级名
+- `src/action/auth.action.js` (MODIFY)：`/wx-create` 接收可选 `username`（合法直接用 / 非法 400 / 占用 409 / 未提供自动生成）；落库改为「先写 `tmp_<sha256前16位>` 占位 → 按 insertId 改名为短号」，**刻意不用事务**（INSERT 成功即产出合法 pending 账号，把外观性改名包进事务会把「名字丑」升级成「注册失败」）；`ER_DUP_ENTRY` 按撞的键区分 `uk_openid` / `uk_username` 回对应 409。`/update-profile` 接收可选 `username`，空串/null 视为不修改，「提交值 === 当前值」直接跳过校验并 no-op
+- `src/util/__tests__/username.test.js` (ADD)、`src/action/__tests__/wx-login.test.js` (MODIFY)、`src/action/__tests__/auth.action.test.js` (MODIFY)：工具 14 例 + wx-create 8 例 + update-profile 6 例
+- `client-mp/src/utils/username.ts` (ADD) + `__tests__/username.test.ts` (ADD)：与后端同规则的镜像实现，仅用于表单即时反馈，服务端仍是唯一权威（两侧不共享模块，仓库无 shared 目录）
+- `client-mp/src/stores/user.ts` (MODIFY)：`wxCreate` 追加第 5 个可选位置参数 `username`，透传请求体
+- `client-mp/src/stores/__tests__/user.test.ts` (MODIFY)：补 payload 断言，锁住 `branchId` / `username` 的位置参数顺序
+- `client-mp/src/pages/login/index.vue` (MODIFY)：入队表单「球员昵称」下方新增「用户名（选填）」，`submitCreate` 非空时先本地校验
+- `client-mp/src/pages/profile/index.vue` (MODIFY)：编辑资料弹窗新增「用户名」，仅在与当前值不同时提交；变更后为空则提示「用户名不能为空」（服务端对空串是按「不修改」处理的，静默无效果）
+- `tmp_migrate_wx_usernames.js` (ADD)：存量占位用户名一次性迁移。精确谓词 `username = CONCAT('wx_', openid)`，默认 dry-run，`--apply` 才落库，逐行 try/catch + 目标名冲突降级
+- `DEVLOG.md` (MODIFY)：本条
+
+**变更内容:**
+- 用户名规则刻意宽松：长度 2–20 个 Unicode 字符（按码点计），只禁空白与 `@`，**不做字符集白名单** —— 球队真实数据里存在 `Frank（林赞）`（全角括号）与 `陈科荣`，严格白名单会让这些账号无法保存任何资料
+- 保留前缀 `wx_` / `player_` 只约束用户手动输入；系统生成的 `player_xxxxxx` 不经校验，配合 `update-profile` 的「同值跳过校验」守卫，保证自动生成的用户保存昵称不会被自己的用户名挡住
+- 临时占位名弃用 `wx_<openid>`：`openid` 是 VARCHAR(64) 而 `username` 是 VARCHAR(50)，mock 模式下 openid 长度不受控，会 `ER_DATA_TOO_LONG` 或被静默截断后撞唯一键
+- 迁移识别谓词弃用 `LIKE 'wx\_%'`：会误伤用户自选的 `wx_` 开头名字，collation `utf8mb4_unicode_ci` 还会额外命中 `WX_xxx`，且 `\_` 转义行为依赖 `sql_mode`
+- 迁移脚本刻意不注册进 `src/db/migrate.js`：那里注册的先例（branch/match 回填）是「补齐 NULL」的幂等回填，失败无损害；本次改写用户可见身份，不应在服务启动时静默执行
+- 不重命名既有「用户名」标签、不动 `client/`（H5）：微信用户密码为随机值无法登录 H5，数据修好后 H5 展示自然恢复正常，改标签反而制造两端称谓分叉
+- 已知副作用（记录未处理）：`username` 是 lineup/match/home/finance 的昵称兜底值、是 uniform 搜索列，改名后昵称为空的用户兜底展示由长串变短号（改善），按旧名搜索不再命中（预期）；`wsServer` 的 `connected` 事件载荷取自 token 内的 username，未重登的客户端在 token 过期前仍持旧值
+
+**验证:**
+- 后端 `npm test`：auth/username 相关用例全绿
+- 小程序 `cd client-mp && npm test`（55 例）+ `npm run type-check` 全绿
+- 迁移 dry-run 已执行：本地库命中 1 行 `#33 wx_odGRN3a_KJH7jZLNgMqg19r4mLxY -> player_000033`，确认后加 `--apply` 落库
+
 ## 2026-08-30
 
 ### 小程序迁移 — TeamUp H5 → 微信小程序（uni-app）全量代码迁移（Phase 0–5 代码完成）

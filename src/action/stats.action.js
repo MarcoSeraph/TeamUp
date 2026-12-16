@@ -18,7 +18,7 @@ const router = new Router({ prefix: '/api/stats' });
  */
 async function requireAdminOrEditor(ctx, next) {
   const userId = ctx.state.user.id;
-  const [rows] = await pool.query('SELECT role FROM `user` WHERE id = ?', [userId]);
+  const [rows] = await pool.query('SELECT role FROM `tu_sys_user` WHERE id = ?', [userId]);
   if (rows.length === 0) return fail(ctx, '用户不存在', 404);
   const role = rows[0].role;
   if (role !== 'admin' && role !== 'editor') {
@@ -43,7 +43,7 @@ router.post('/match/:id', requireAdminOrEditor, async (ctx) => {
   }
 
   // Verify match exists
-  const [matchRows] = await pool.query('SELECT id FROM `match` WHERE id = ?', [matchId]);
+  const [matchRows] = await pool.query('SELECT id FROM `tu_match_info` WHERE id = ?', [matchId]);
   if (matchRows.length === 0) {
     return fail(ctx, '比赛不存在', 404);
   }
@@ -68,7 +68,7 @@ router.post('/match/:id', requireAdminOrEditor, async (ctx) => {
   }
 
   await pool.query(
-    `INSERT INTO match_player_stats (match_id, user_id, goals, assists)
+    `INSERT INTO tu_match_player_stats (match_id, user_id, goals, assists)
      VALUES ${placeholders.join(', ')}
      ON DUPLICATE KEY UPDATE
        goals = VALUES(goals),
@@ -94,8 +94,8 @@ router.get('/match/:id', async (ctx) => {
        u.position,
        mps.goals,
        mps.assists
-     FROM match_player_stats mps
-     LEFT JOIN \`user\` u ON mps.user_id = u.id
+     FROM tu_match_player_stats mps
+     LEFT JOIN \`tu_sys_user\` u ON mps.user_id = u.id
      WHERE mps.match_id = ?
      ORDER BY mps.goals DESC, mps.assists DESC`,
     [matchId]
@@ -129,9 +129,9 @@ router.get('/leaderboards', async (ctx) => {
     `SELECT
        u.id AS user_id, u.nickname, u.avatar_url, u.position,
        SUM(mps.goals) AS total_goals
-     FROM match_player_stats mps
-     INNER JOIN \`match\` m ON mps.match_id = m.id ${typeCondition}
-     INNER JOIN \`user\` u ON mps.user_id = u.id
+     FROM tu_match_player_stats mps
+     INNER JOIN \`tu_match_info\` m ON mps.match_id = m.id ${typeCondition}
+     INNER JOIN \`tu_sys_user\` u ON mps.user_id = u.id
      GROUP BY mps.user_id
      HAVING total_goals > 0
      ORDER BY total_goals DESC
@@ -144,9 +144,9 @@ router.get('/leaderboards', async (ctx) => {
     `SELECT
        u.id AS user_id, u.nickname, u.avatar_url, u.position,
        SUM(mps.assists) AS total_assists
-     FROM match_player_stats mps
-     INNER JOIN \`match\` m ON mps.match_id = m.id ${typeCondition}
-     INNER JOIN \`user\` u ON mps.user_id = u.id
+     FROM tu_match_player_stats mps
+     INNER JOIN \`tu_match_info\` m ON mps.match_id = m.id ${typeCondition}
+     INNER JOIN \`tu_sys_user\` u ON mps.user_id = u.id
      GROUP BY mps.user_id
      HAVING total_assists > 0
      ORDER BY total_assists DESC
@@ -158,7 +158,7 @@ router.get('/leaderboards', async (ctx) => {
   //    Total matches = all closed/completed matches (optionally filtered by type)
   const [totalMatchRows] = await pool.query(
     `SELECT COUNT(*) AS total
-     FROM \`match\` m
+     FROM \`tu_match_info\` m
      WHERE m.status IN ('closed','full') ${typeCondition}`,
     [...typeParams]
   );
@@ -169,9 +169,9 @@ router.get('/leaderboards', async (ctx) => {
        u.id AS user_id, u.nickname, u.avatar_url, u.position,
        COUNT(a.id) AS attended,
        ROUND(COUNT(a.id) / ? * 100, 1) AS attendance_rate
-     FROM attendance a
-     INNER JOIN \`match\` m ON a.match_id = m.id ${typeCondition}
-     INNER JOIN \`user\` u ON a.user_id = u.id
+     FROM tu_match_attendance a
+     INNER JOIN \`tu_match_info\` m ON a.match_id = m.id ${typeCondition}
+     INNER JOIN \`tu_sys_user\` u ON a.user_id = u.id
      WHERE a.status = 'confirmed'
      GROUP BY a.user_id
      ORDER BY attended DESC, attendance_rate DESC
@@ -207,8 +207,8 @@ router.get('/player/:id/details', async (ctx) => {
        m.type,
        mps.goals,
        mps.assists
-     FROM match_player_stats mps
-     INNER JOIN \`match\` m ON mps.match_id = m.id
+     FROM tu_match_player_stats mps
+     INNER JOIN \`tu_match_info\` m ON mps.match_id = m.id
      WHERE mps.user_id = ? AND (mps.goals > 0 OR mps.assists > 0)
      ORDER BY m.match_date DESC`,
     [userId]
@@ -233,14 +233,14 @@ router.get('/player/:id/summary', async (ctx) => {
        COALESCE(SUM(mps.goals), 0) AS total_goals,
        COALESCE(SUM(mps.assists), 0) AS total_assists,
        COUNT(*) AS matches_recorded
-     FROM match_player_stats mps
+     FROM tu_match_player_stats mps
      WHERE mps.user_id = ?`,
     [userId]
   );
 
   const [attendanceRows] = await pool.query(
     `SELECT COUNT(*) AS total_played
-     FROM attendance
+     FROM tu_match_attendance
      WHERE user_id = ? AND status = 'confirmed'`,
     [userId]
   );

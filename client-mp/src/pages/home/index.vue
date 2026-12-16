@@ -1,11 +1,26 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '@/stores/user'
 import { useHome } from '@/views/home/hooks/useHome'
 import { navTo, navTab } from '@/utils/nav'
 
 const userStore = useUserStore()
-const { stats, upcomingMatches, loading, loadData } = useHome()
+const { branchStore, stats, upcomingMatches, loading, loadData } = useHome()
+
+const currentBranchIndex = computed(() => {
+  const idx = branchStore.branchList.findIndex((b) => b.id === branchStore.currentBranchId)
+  return idx >= 0 ? idx : 0
+})
+
+function handleBranchPickerChange(e: any) {
+  const idx = Number(e.detail.value)
+  const target = branchStore.branchList[idx]
+  if (target) {
+    branchStore.setCurrentBranch(target.id)
+    loadData()
+  }
+}
 
 function getGreeting(): string {
   const hour = new Date().getHours()
@@ -64,6 +79,11 @@ function goProfile() {
   navTab('/pages/profile/index')
 }
 
+onShow(() => {
+  branchStore.fetchBranches()
+  loadData()
+})
+
 onMounted(() => {
   loadData()
 })
@@ -87,7 +107,23 @@ onMounted(() => {
         <view class="header-bg"></view>
         <view class="header-content">
           <view class="greeting-section">
-            <text class="greeting-text">{{ getGreeting() }} 👋</text>
+            <view class="greeting-top-row">
+              <text class="greeting-text">{{ getGreeting() }} 👋</text>
+              <!-- 分舵选择器 -->
+              <picker
+                mode="selector"
+                :range="branchStore.branchList"
+                range-key="name"
+                :value="currentBranchIndex"
+                @change="handleBranchPickerChange"
+              >
+                <view class="home-branch-pill">
+                  <text class="pill-dot">📍</text>
+                  <text class="pill-name">{{ branchStore.currentBranch.name }}</text>
+                  <text class="pill-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
             <text class="user-name">{{ userStore.userInfo?.nickname || '球友' }}</text>
           </view>
           <view class="header-avatar" @click="goProfile">
@@ -181,6 +217,8 @@ onMounted(() => {
             @click="goMatchDetail(match.id)"
           >
             <view class="match-card-header">
+              <text v-if="match.branch_name" class="branch-badge-tag">{{ match.branch_name }}</text>
+              <view v-else></view>
               <text
                 class="match-status"
                 :style="{ color: getStatusColor(match.status), borderColor: getStatusColor(match.status) }"
@@ -295,10 +333,53 @@ onMounted(() => {
   flex-direction: column;
 }
 
+.greeting-top-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 8rpx;
+}
+
 .greeting-text {
   font-size: 28rpx;
   color: var(--color-text-secondary);
-  margin-bottom: 8rpx;
+}
+
+.home-branch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5rpx solid rgba(47, 107, 255, 0.25);
+  padding: 6rpx 16rpx;
+  border-radius: 28rpx;
+  box-shadow: 0 4rpx 12rpx rgba(47, 107, 255, 0.1);
+}
+
+.pill-dot {
+  font-size: 22rpx;
+}
+
+.pill-name {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #2f6bff;
+}
+
+.pill-arrow {
+  font-size: 20rpx;
+  color: #2f6bff;
+  margin-left: 2rpx;
+}
+
+.branch-badge-tag {
+  font-size: 20rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  background: #f0f5ff;
+  color: #2f6bff;
+  font-weight: 500;
+  border: 1rpx solid rgba(47, 107, 255, 0.2);
 }
 
 .user-name {
@@ -455,7 +536,8 @@ onMounted(() => {
 
 .match-card-header {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 16rpx;
 }
 

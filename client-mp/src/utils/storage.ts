@@ -9,6 +9,8 @@ export const STORAGE_KEYS = {
   USER_INFO: 'userInfo',
   /** 登录成功后的回跳目标（替代 H5 的 ?redirect= 方案） */
   REDIRECT: 'redirectAfterLogin',
+  /** 当前选中的分舵 ID */
+  CURRENT_BRANCH_ID: 'currentBranchId',
 } as const
 
 export function getString(key: string): string {

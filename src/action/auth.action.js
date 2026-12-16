@@ -10,6 +10,12 @@ const fs = require('fs');
 const path = require('path');
 const pool = require('../db/pool');
 const { success, fail } = require('../util/response');
+const {
+  validateUsername,
+  buildGeneratedUsername,
+  buildTempUsername,
+  buildFallbackUsername,
+} = require('../util/username');
 
 const router = new Router({ prefix: '/api/auth' });
 
@@ -62,6 +68,8 @@ function publicUser(user) {
     jersey_number: user.jersey_number ?? null,
     ability_tier: user.ability_tier || null,
     role: user.role,
+    branch_id: user.branch_id ?? 1,
+    branch_name: user.branch_name || '',
   };
 }
 
@@ -89,15 +97,19 @@ function verifyBindTicket(ticket) {
 
 /**
  * POST /api/auth/wx-login
- * Body: { code } — the code from wx.login().
+ * Body: { code, switch_account? } — code comes from wx.login().
  *
  * Responses:
  * - openid already bound to an account -> { status: 'ok', token, user }
  * - openid unknown                     -> { status: 'unbound', bind_ticket }
  *   (bind_ticket is consumed by /wx-bind or /wx-create)
+ * - switch_account === true            -> { status: 'unbound', bind_ticket }
+ *   即便 openid 已绑定也强制下发票据，供登录页「切换其他账号」使用
+ *   （openid 迁到哪个账号由 /wx-bind 用账号密码校验后决定，
+ *    票据本身只是「这个微信持有者」的凭证，这里不下发会话）
  */
 router.post('/wx-login', async (ctx) => {
-  const { code } = ctx.request.body || {};
+  const { code, switch_account } = ctx.request.body || {};
 
   if (!code) {
     return fail(ctx, '缺少微信登录 code', 400);
@@ -119,8 +131,20 @@ router.post('/wx-login', async (ctx) => {
     return fail(ctx, '微信登录失败：未获取到 openid', 502);
   }
 
+  // 切换账号意图：直接用同一个 openid 换一张 bind_ticket，不查库也不发会话
+  if (switch_account === true) {
+    return success(ctx, {
+      status: 'unbound',
+      bind_ticket: signBindTicket(openid),
+    }, '请用账号密码确认要切换到的账号');
+  }
+
   const [rows] = await pool.query(
-    'SELECT id, username, nickname, avatar_url, position, jersey_number, ability_tier, role FROM `user` WHERE openid = ?',
+    `SELECT u.id, u.username, u.nickname, u.avatar_url, u.position, u.jersey_number, u.ability_tier, u.role, u.branch_id,
+            b.name AS branch_name
+     FROM \`tu_sys_user\` u
+     LEFT JOIN \`tu_club_branch\` b ON u.branch_id = b.id
+     WHERE u.openid = ?`,
     [openid]
   );
 
@@ -143,6 +167,15 @@ router.post('/wx-login', async (ctx) => {
  * POST /api/auth/wx-bind
  * Body: { bind_ticket, username, password }
  * Binds the WeChat openid from the ticket to an existing (username/password) account.
+ *
+ * 支持「换号」：账号密码校验通过后，若该 openid 目前挂在另一个账号上，把 openid
+ * 迁到目标账号（旧账号 openid 置 NULL）。这是登录页「切换其他账号」的唯一出口——
+ * 没有它，已绑定微信的用户只能一直登回旧账号。
+ *
+ * 校验顺序刻意是「查账号 → 验密码 → 查归属 → 迁移」：
+ * - 先验密码再动数据，避免用错误密码触发任何写入；
+ * - 密码错误回 400 而非 401：401 会被小程序请求层判定为「会话过期」并清态 reLaunch，
+ *   用户只是输错密码，不该被踢回登录页。
  */
 router.post('/wx-bind', async (ctx) => {
   const { bind_ticket, username, password } = ctx.request.body || {};
@@ -158,17 +191,12 @@ router.post('/wx-bind', async (ctx) => {
     return fail(ctx, '绑定会话已过期，请重新登录', 401);
   }
 
-  // openid must not already belong to another account
-  const [byOpenid] = await pool.query(
-    'SELECT id FROM `user` WHERE openid = ?',
-    [openid]
-  );
-  if (byOpenid.length > 0) {
-    return fail(ctx, '该微信已绑定其他账号', 409);
-  }
-
   const [rows] = await pool.query(
-    'SELECT id, username, nickname, avatar_url, position, jersey_number, ability_tier, role, openid, password_hash FROM `user` WHERE username = ?',
+    `SELECT u.id, u.username, u.nickname, u.avatar_url, u.position, u.jersey_number, u.ability_tier, u.role, u.openid, u.password_hash, u.branch_id,
+            b.name AS branch_name
+     FROM \`tu_sys_user\` u
+     LEFT JOIN \`tu_club_branch\` b ON u.branch_id = b.id
+     WHERE u.username = ?`,
     [username]
   );
   if (rows.length === 0) {
@@ -177,34 +205,74 @@ router.post('/wx-bind', async (ctx) => {
 
   const user = rows[0];
 
+  const isMatch = await bcrypt.compare(password, user.password_hash);
+  if (!isMatch) {
+    return fail(ctx, '用户名或密码错误', 400);
+  }
+
   // Account already bound to a different WeChat
   if (user.openid && user.openid !== openid) {
     return fail(ctx, '该账号已绑定其他微信', 409);
   }
 
-  const isMatch = await bcrypt.compare(password, user.password_hash);
-  if (!isMatch) {
-    return fail(ctx, '用户名或密码错误', 401);
+  // 该 openid 已挂在别的账号上 -> 本次绑定等于换号
+  let previousOwnerId = null;
+  if (user.openid !== openid) {
+    const [byOpenid] = await pool.query(
+      'SELECT id FROM `tu_sys_user` WHERE openid = ?',
+      [openid]
+    );
+    if (byOpenid.length > 0 && byOpenid[0].id !== user.id) {
+      previousOwnerId = byOpenid[0].id;
+    }
   }
 
-  await pool.query('UPDATE `user` SET openid = ? WHERE id = ?', [openid, user.id]);
+  if (previousOwnerId !== null) {
+    // 两步写必须原子：先摘掉旧号的 openid 释放 uk_openid，再挂到目标账号；
+    // 中途失败要回滚，否则旧账号会凭空丢掉微信绑定
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.query('UPDATE `tu_sys_user` SET openid = NULL WHERE id = ?', [previousOwnerId]);
+      await conn.query('UPDATE `tu_sys_user` SET openid = ? WHERE id = ?', [openid, user.id]);
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  } else if (user.openid !== openid) {
+    await pool.query('UPDATE `tu_sys_user` SET openid = ? WHERE id = ?', [openid, user.id]);
+  }
+
   user.openid = openid;
 
   return success(ctx, {
     status: 'ok',
     token: signUserToken(user),
     user: publicUser(user),
-  }, '绑定成功');
+  }, previousOwnerId !== null ? '已切换账号' : '绑定成功');
 });
 
 /**
  * POST /api/auth/wx-create
- * Body: { bind_ticket, nickname?, avatar_url? }
+ * Body: { bind_ticket, nickname?, avatar_url?, branch_id?, username? }
  * Auto-creates a pending account for a brand-new WeChat user.
- * username = 'wx_<openid>' placeholder; random unusable password.
+ *
+ * username（选填）：
+ * - 提供了且合法且未被占用 -> 直接采用用户填写的值
+ * - 提供了但格式非法       -> 400
+ * - 提供了但已被占用       -> 409
+ * - 未提供 / 空 / 非字符串 -> 自动生成为 player_<补零 id>
+ *
+ * 落库时先用定长 `tmp_<hash>` 占位（username 是 NOT NULL），拿到自增 id 后再改名。
+ * 刻意不用事务：INSERT 一旦成功，pending 账号已经合法可用；把一次外观性改名
+ * 包进事务，只会把「名字暂时不好看」升级成「整个注册失败」。
+ * 密码为随机值，该账号无法通过用户名密码登录。
  */
 router.post('/wx-create', async (ctx) => {
-  const { bind_ticket, nickname, avatar_url } = ctx.request.body || {};
+  const { bind_ticket, nickname, avatar_url, branch_id, username } = ctx.request.body || {};
 
   if (!bind_ticket) {
     return fail(ctx, '缺少绑定会话', 400);
@@ -218,38 +286,96 @@ router.post('/wx-create', async (ctx) => {
   }
 
   const [existing] = await pool.query(
-    'SELECT id FROM `user` WHERE openid = ?',
+    'SELECT id FROM `tu_sys_user` WHERE openid = ?',
     [openid]
   );
   if (existing.length > 0) {
     return fail(ctx, '该微信已绑定账号', 409);
   }
 
-  const placeholderUsername = `wx_${openid}`;
+  // 用户名选填：合法值直接采用，格式非法 / 已被占用分别回 400 / 409
+  const picked = validateUsername(username);
+  let chosenUsername = null;
+  if (picked.provided) {
+    if (!picked.ok) {
+      return fail(ctx, picked.message, 400);
+    }
+    const [taken] = await pool.query(
+      'SELECT id FROM `tu_sys_user` WHERE username = ?',
+      [picked.value]
+    );
+    if (taken.length > 0) {
+      return fail(ctx, '该用户名已存在', 409);
+    }
+    chosenUsername = picked.value;
+  }
+
+  // Validate branch_id or fallback to Ningbo (id=1)
+  let targetBranchId = 1;
+  let branchName = '宁波分舵';
+  if (branch_id) {
+    const [bRows] = await pool.query('SELECT id, name FROM `tu_club_branch` WHERE id = ? AND is_active = 1', [branch_id]);
+    if (bRows.length > 0) {
+      targetBranchId = bRows[0].id;
+      branchName = bRows[0].name;
+    }
+  }
+
+  const finalNickname = (nickname && String(nickname).trim()) || '微信用户';
+  const finalAvatarUrl = avatar_url || '';
+  const tempUsername = chosenUsername || buildTempUsername(openid);
   const randomPassword = crypto.randomBytes(24).toString('hex');
   const passwordHash = await bcrypt.hash(randomPassword, SALT_ROUNDS);
 
-  const [result] = await pool.query(
-    `INSERT INTO \`user\` (username, password_hash, openid, nickname, avatar_url, role)
-     VALUES (?, ?, ?, ?, ?, 'pending')`,
-    [
-      placeholderUsername,
-      passwordHash,
-      openid,
-      (nickname && String(nickname).trim()) || '微信用户',
-      avatar_url || '',
-    ]
-  );
+  let insertId;
+  try {
+    const [result] = await pool.query(
+      `INSERT INTO \`tu_sys_user\` (username, password_hash, openid, nickname, avatar_url, role, branch_id)
+       VALUES (?, ?, ?, ?, ?, 'pending', ?)`,
+      [tempUsername, passwordHash, openid, finalNickname, finalAvatarUrl, targetBranchId]
+    );
+    insertId = result.insertId;
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      // 区分撞的是哪个唯一键，避免给出误导性提示
+      const isOpenidClash = /uk_openid/.test(String(err.sqlMessage || ''));
+      return fail(ctx, isOpenidClash ? '该微信已绑定账号' : '该用户名已存在', 409);
+    }
+    throw err;
+  }
+
+  // 未自选用户名时，把临时占位名改写为可读短号 player_000123
+  let finalUsername = tempUsername;
+  if (!chosenUsername) {
+    finalUsername = buildGeneratedUsername(insertId);
+    try {
+      await pool.query('UPDATE `tu_sys_user` SET username = ? WHERE id = ?', [finalUsername, insertId]);
+    } catch (err) {
+      if (err.code !== 'ER_DUP_ENTRY') throw err;
+      // 极少见：短号被历史/后台数据占用，退化为带随机后缀的名
+      finalUsername = buildFallbackUsername(insertId);
+      try {
+        await pool.query('UPDATE `tu_sys_user` SET username = ? WHERE id = ?', [finalUsername, insertId]);
+      } catch (fallbackErr) {
+        if (fallbackErr.code !== 'ER_DUP_ENTRY') throw fallbackErr;
+        // 两次都被占用：保留临时名。账号已可用，用户可在「我的」页自行改名
+        finalUsername = tempUsername;
+        console.warn(`[wx-create] 用户 ${insertId} 自动短号生成失败，保留占位名`);
+      }
+    }
+  }
 
   const user = {
-    id: result.insertId,
-    username: placeholderUsername,
-    nickname: (nickname && String(nickname).trim()) || '微信用户',
-    avatar_url: avatar_url || '',
+    id: insertId,
+    username: finalUsername,
+    nickname: finalNickname,
+    avatar_url: finalAvatarUrl,
     position: '',
     jersey_number: null,
     ability_tier: null,
     role: 'pending',
+    branch_id: targetBranchId,
+    branch_name: branchName,
   };
 
   return success(ctx, {
@@ -290,7 +416,7 @@ router.post('/register', async (ctx) => {
 
   // Check if username already exists
   const [existing] = await pool.query(
-    'SELECT id FROM `user` WHERE username = ?',
+    'SELECT id FROM `tu_sys_user` WHERE username = ?',
     [username]
   );
 
@@ -303,7 +429,7 @@ router.post('/register', async (ctx) => {
 
   // Insert new user
   const [result] = await pool.query(
-    `INSERT INTO \`user\` (username, password_hash, jersey_number, age, phone, position)
+    `INSERT INTO \`tu_sys_user\` (username, password_hash, jersey_number, age, phone, position)
      VALUES (?, ?, ?, ?, ?, ?)`,
     [
       username,
@@ -347,7 +473,7 @@ router.post('/login', async (ctx) => {
 
   // Find user by username
   const [rows] = await pool.query(
-    'SELECT id, username, password_hash, nickname, role FROM `user` WHERE username = ?',
+    'SELECT id, username, password_hash, nickname, role FROM `tu_sys_user` WHERE username = ?',
     [username]
   );
 
@@ -389,8 +515,11 @@ router.get('/profile', async (ctx) => {
   const { id } = ctx.state.user;
 
   const [rows] = await pool.query(
-    `SELECT id, username, nickname, phone, avatar_url, position, age, role, created_at, updated_at
-     FROM \`user\` WHERE id = ?`,
+    `SELECT u.id, u.username, u.nickname, u.phone, u.avatar_url, u.position, u.age, u.role, u.branch_id,
+            b.name AS branch_name, u.created_at, u.updated_at
+     FROM \`tu_sys_user\` u
+     LEFT JOIN \`tu_club_branch\` b ON u.branch_id = b.id
+     WHERE u.id = ?`,
     [id]
   );
 
@@ -403,10 +532,20 @@ router.get('/profile', async (ctx) => {
 
 /**
  * PUT /api/auth/update-profile
- * Body: { nickname?, phone?, position? }
+ * Body: { nickname?, phone?, position?, username? }
+ *
+ * username（选填）：
+ * - 未提供 / 非字符串 / 空串 -> 不修改
+ * - 与当前用户名相同         -> 跳过校验并 no-op
+ *   （没有这一条，系统自动生成的 player_xxxxxx 会让用户连昵称都改不了）
+ * - 格式非法                 -> 400
+ * - 已被他人占用             -> 409
+ *
+ * 改名不需要重签 token：JWT 里的 username 只被 wsServer 的在线事件回显使用，
+ * 没有任何鉴权逻辑依赖它（一律走 ctx.state.user.id）。
  */
 router.put('/update-profile', async (ctx) => {
-  const { nickname, phone, position } = ctx.request.body || {};
+  const { nickname, phone, position, username } = ctx.request.body || {};
   const { id } = ctx.state.user;
 
   const fields = [];
@@ -425,6 +564,33 @@ router.put('/update-profile', async (ctx) => {
     values.push(position ? position.trim() : null);
   }
 
+  if (typeof username === 'string' && username.trim() !== '') {
+    const [rows] = await pool.query(
+      'SELECT username FROM `tu_sys_user` WHERE id = ?',
+      [id]
+    );
+    if (rows.length === 0) {
+      return fail(ctx, '用户不存在', 404);
+    }
+
+    const checked = validateUsername(username, { current: rows[0].username || '' });
+    if (!checked.ok) {
+      return fail(ctx, checked.message, 400);
+    }
+
+    if (!checked.unchanged) {
+      const [taken] = await pool.query(
+        'SELECT id FROM `tu_sys_user` WHERE username = ? AND id <> ?',
+        [checked.value, id]
+      );
+      if (taken.length > 0) {
+        return fail(ctx, '该用户名已存在', 409);
+      }
+      fields.push('username = ?');
+      values.push(checked.value);
+    }
+  }
+
   if (fields.length === 0) {
     return fail(ctx, '没有需要更新的字段', 400);
   }
@@ -432,7 +598,7 @@ router.put('/update-profile', async (ctx) => {
   values.push(id);
 
   await pool.query(
-    `UPDATE \`user\` SET ${fields.join(', ')} WHERE id = ?`,
+    `UPDATE \`tu_sys_user\` SET ${fields.join(', ')} WHERE id = ?`,
     values
   );
 
@@ -457,7 +623,7 @@ router.put('/change-password', async (ctx) => {
 
   // Fetch current user
   const [rows] = await pool.query(
-    'SELECT password_hash FROM `user` WHERE id = ?',
+    'SELECT password_hash FROM `tu_sys_user` WHERE id = ?',
     [id]
   );
   if (rows.length === 0) {
@@ -471,7 +637,7 @@ router.put('/change-password', async (ctx) => {
 
   const newHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
   await pool.query(
-    'UPDATE `user` SET password_hash = ? WHERE id = ?',
+    'UPDATE `tu_sys_user` SET password_hash = ? WHERE id = ?',
     [newHash, id]
   );
 
@@ -520,7 +686,7 @@ router.post('/upload-avatar', async (ctx) => {
 
   // Update DB
   await pool.query(
-    'UPDATE `user` SET avatar_url = ? WHERE id = ?',
+    'UPDATE `tu_sys_user` SET avatar_url = ? WHERE id = ?',
     [avatarUrl, id]
   );
 

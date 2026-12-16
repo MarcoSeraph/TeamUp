@@ -17,6 +17,7 @@ const PUBLIC_PATHS = [
   '/api/auth/wx-login',
   '/api/auth/wx-bind',
   '/api/auth/wx-create',
+  '/api/branch',
 ];
 
 /**

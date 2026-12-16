@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { get, post, API_BASE_URL, ASSET_ORIGIN } from '../request'
+import { get, post, API_BASE_URL, ASSET_ORIGIN, AUTH_EXPIRED_EVENT } from '../request'
 import { STORAGE_KEYS } from '../storage'
 import type { ApiResponse } from '@/types'
 
@@ -58,6 +58,18 @@ describe('request 封装 (mp)', () => {
     expect(uni.getStorageSync(STORAGE_KEYS.USER_INFO)).toBe('')
     expect(uni.reLaunch).toHaveBeenCalledWith({ url: '/pages/login/index' })
     expect(uni.showToast).toHaveBeenCalled()
+  })
+
+  // 回归：401 只清 storage 会让 Pinia 内存态残留 token，
+  // 登录页据此判定「已登录」而卡在「等待审核中」无法自愈。
+  it('401 时广播 auth:expired，交给 App.vue 重置内存 store', async () => {
+    uni.setStorageSync(STORAGE_KEYS.TOKEN, 'tok-1')
+    mockUniRequest((options) => {
+      options.success({ statusCode: 200, data: { code: 401, data: null, msg: 'expired' } })
+    })
+
+    await expect(get('/auth/profile')).rejects.toThrow('expired')
+    expect(uni.$emit).toHaveBeenCalledWith(AUTH_EXPIRED_EVENT)
   })
 
   it('http statusCode 401 is treated the same', async () => {

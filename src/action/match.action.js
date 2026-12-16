@@ -18,29 +18,44 @@ router.get('/list', async (ctx) => {
   const pageSize = Math.min(Math.max(parseInt(ctx.query.pageSize, 10) || 10, 1), 100);
   const offset = (page - 1) * pageSize;
   const status = ctx.query.status;
+  const branchId = ctx.query.branch_id ? parseInt(ctx.query.branch_id, 10) : null;
 
-  let countSql = 'SELECT COUNT(*) AS total FROM `match`';
+  let countSql = 'SELECT COUNT(*) AS total FROM `tu_match_info` m';
   let querySql = `SELECT
        m.id, m.title, m.match_date, m.end_time, m.location, m.max_players,
-       m.cost_per_person, m.description, m.status, m.type,
+       m.cost_per_person, m.description, m.status, m.type, m.branch_id,
        m.creator_id, m.created_at, m.updated_at,
+       b.name AS branch_name,
        u.username AS creator_username,
        u.nickname AS creator_nickname,
-       (SELECT COUNT(*) FROM attendance WHERE match_id = m.id AND status = 'confirmed') AS confirmed_count,
-       (SELECT COALESCE(SUM(guests_count), 0) FROM attendance WHERE match_id = m.id AND status = 'confirmed') AS guests_count,
-       (SELECT COUNT(*) > 0 FROM match_player_stats WHERE match_id = m.id) AS has_stats
-     FROM \`match\` m
-     LEFT JOIN \`user\` u ON m.creator_id = u.id`;
+       (SELECT COUNT(*) FROM tu_match_attendance WHERE match_id = m.id AND status = 'confirmed') AS confirmed_count,
+       (SELECT COALESCE(SUM(guests_count), 0) FROM tu_match_attendance WHERE match_id = m.id AND status = 'confirmed') AS guests_count,
+       (SELECT COUNT(*) > 0 FROM tu_match_player_stats WHERE match_id = m.id) AS has_stats
+     FROM \`tu_match_info\` m
+     LEFT JOIN \`tu_club_branch\` b ON m.branch_id = b.id
+     LEFT JOIN \`tu_sys_user\` u ON m.creator_id = u.id`;
 
+  const whereClauses = [];
   const values = [];
   const countValues = [];
 
   if (status) {
     const statusVal = status === 'completed' ? 'closed' : status;
-    countSql += ' WHERE status = ?';
-    querySql += ' WHERE m.status = ?';
+    whereClauses.push('m.status = ?');
     values.push(statusVal);
     countValues.push(statusVal);
+  }
+
+  if (branchId) {
+    whereClauses.push('m.branch_id = ?');
+    values.push(branchId);
+    countValues.push(branchId);
+  }
+
+  if (whereClauses.length > 0) {
+    const whereStr = ' WHERE ' + whereClauses.join(' AND ');
+    countSql += whereStr;
+    querySql += whereStr;
   }
 
   querySql += ' ORDER BY m.match_date DESC LIMIT ? OFFSET ?';
@@ -61,7 +76,7 @@ router.get('/list', async (ctx) => {
       const now = new Date();
       if (now.getTime() > end.getTime() + 60 * 60 * 1000) {
         row.status = 'closed';
-        pool.query('UPDATE `match` SET status = "closed" WHERE id = ?', [row.id]).catch(() => {});
+        pool.query('UPDATE `tu_match_info` SET status = "closed" WHERE id = ?', [row.id]).catch(() => {});
       }
     }
     return {
@@ -93,12 +108,14 @@ router.get('/:id', async (ctx) => {
   const [matchRows] = await pool.query(
     `SELECT
        m.id, m.title, m.match_date, m.end_time, m.location, m.max_players,
-       m.cost_per_person, m.description, m.status, m.type,
+       m.cost_per_person, m.description, m.status, m.type, m.branch_id,
        m.creator_id, m.created_at, m.updated_at,
+       b.name AS branch_name,
        u.username AS creator_username,
        u.nickname AS creator_nickname
-     FROM \`match\` m
-     LEFT JOIN \`user\` u ON m.creator_id = u.id
+     FROM \`tu_match_info\` m
+     LEFT JOIN \`tu_club_branch\` b ON m.branch_id = b.id
+     LEFT JOIN \`tu_sys_user\` u ON m.creator_id = u.id
      WHERE m.id = ?`,
     [id]
   );
@@ -115,7 +132,7 @@ router.get('/:id', async (ctx) => {
        status,
        COUNT(*) AS count,
        COALESCE(SUM(guests_count), 0) AS guests
-     FROM attendance
+     FROM tu_match_attendance
      WHERE match_id = ?
      GROUP BY status`,
     [id]
@@ -128,7 +145,7 @@ router.get('/:id', async (ctx) => {
     const now = new Date();
     if (now.getTime() > end.getTime() + 60 * 60 * 1000) {
       match.status = 'closed';
-      pool.query('UPDATE `match` SET status = "closed" WHERE id = ?', [id]).catch(() => {});
+      pool.query('UPDATE `tu_match_info` SET status = "closed" WHERE id = ?', [id]).catch(() => {});
     }
   }
 
@@ -154,7 +171,7 @@ router.get('/:id', async (ctx) => {
  * Body: { title, match_date, end_time?, location?, max_players?, cost_per_person?, description? }
  */
 router.post('/create', async (ctx) => {
-  const { title, match_date, end_time, location, max_players, cost_per_person, description, type } = ctx.request.body || {};
+  const { title, match_date, end_time, location, max_players, cost_per_person, description, type, branch_id } = ctx.request.body || {};
 
   if (!title || !match_date) {
     return fail(ctx, 'Title and match_date are required', 400);
@@ -173,14 +190,24 @@ router.post('/create', async (ctx) => {
   const creatorId = ctx.state.user.id;
 
   // Verify role: only admin and editor can create matches
-  const [userRows] = await pool.query('SELECT role FROM `user` WHERE id = ?', [creatorId]);
+  const [userRows] = await pool.query('SELECT role, branch_id FROM `tu_sys_user` WHERE id = ?', [creatorId]);
   if (userRows.length === 0 || userRows[0].role === 'member') {
     return fail(ctx, '无权限：只有管理员或数据记录员可以发起比赛', 403);
   }
 
+  // Validate or fallback branch_id
+  let targetBranchId = userRows[0].branch_id || 1;
+  if (branch_id) {
+    const parsedId = parseInt(branch_id, 10);
+    const [bRows] = await pool.query('SELECT id FROM `tu_club_branch` WHERE id = ? AND is_active = 1', [parsedId]);
+    if (bRows.length > 0) {
+      targetBranchId = bRows[0].id;
+    }
+  }
+
   const [result] = await pool.query(
-    `INSERT INTO \`match\` (title, match_date, end_time, location, max_players, cost_per_person, description, type, creator_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO \`tu_match_info\` (title, match_date, end_time, location, max_players, cost_per_person, description, type, creator_id, branch_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       title,
       match_date,
@@ -191,6 +218,7 @@ router.post('/create', async (ctx) => {
       description || null,
       matchType,
       creatorId,
+      targetBranchId,
     ]
   );
 
@@ -208,7 +236,7 @@ router.put('/:id', async (ctx) => {
 
   // Check match exists and belongs to the current user
   const [matchRows] = await pool.query(
-    'SELECT id, creator_id FROM `match` WHERE id = ?',
+    'SELECT id, creator_id FROM `tu_match_info` WHERE id = ?',
     [id]
   );
 
@@ -246,7 +274,7 @@ router.put('/:id', async (ctx) => {
   values.push(id);
 
   await pool.query(
-    `UPDATE \`match\` SET ${fields.join(', ')} WHERE id = ?`,
+    `UPDATE \`tu_match_info\` SET ${fields.join(', ')} WHERE id = ?`,
     values
   );
 

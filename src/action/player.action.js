@@ -21,7 +21,7 @@ const VALID_ROLES = ['admin', 'captain', 'editor', 'member'];
  */
 async function requireAdminOrEditor(ctx, next) {
   const userId = ctx.state.user.id;
-  const [rows] = await pool.query('SELECT role FROM `user` WHERE id = ?', [userId]);
+  const [rows] = await pool.query('SELECT role FROM `tu_sys_user` WHERE id = ?', [userId]);
   if (rows.length === 0) return fail(ctx, '用户不存在', 404);
   const role = rows[0].role;
   if (role !== 'admin' && role !== 'editor') {
@@ -36,7 +36,7 @@ async function requireAdminOrEditor(ctx, next) {
  */
 async function requireAdmin(ctx, next) {
   const userId = ctx.state.user.id;
-  const [rows] = await pool.query('SELECT role FROM `user` WHERE id = ?', [userId]);
+  const [rows] = await pool.query('SELECT role FROM `tu_sys_user` WHERE id = ?', [userId]);
   if (rows.length === 0) return fail(ctx, '用户不存在', 404);
   if (rows[0].role !== 'admin') {
     return fail(ctx, '权限不足，仅队长可操作', 403);
@@ -52,7 +52,7 @@ async function requireAdmin(ctx, next) {
 router.get('/list', async (ctx) => {
   const [rows] = await pool.query(
     `SELECT id, username, nickname, phone, avatar_url, position, jersey_number, age, ability_tier, role, created_at
-     FROM \`user\`
+     FROM \`tu_sys_user\`
      ORDER BY
        FIELD(role, 'admin', 'captain', 'editor', 'member', 'pending'),
        created_at ASC`
@@ -83,7 +83,7 @@ router.post('/add', requireAdminOrEditor, async (ctx) => {
   }
 
   // Check duplicate
-  const [existing] = await pool.query('SELECT id FROM `user` WHERE username = ?', [username]);
+  const [existing] = await pool.query('SELECT id FROM `tu_sys_user` WHERE username = ?', [username]);
   if (existing.length > 0) {
     return fail(ctx, '该用户名已存在', 409);
   }
@@ -95,7 +95,7 @@ router.post('/add', requireAdminOrEditor, async (ctx) => {
   const passwordHash = await bcrypt.hash(DEFAULT_PASSWORD, SALT_ROUNDS);
 
   const [result] = await pool.query(
-    `INSERT INTO \`user\` (username, password_hash, jersey_number, age, phone, position, ability_tier)
+    `INSERT INTO \`tu_sys_user\` (username, password_hash, jersey_number, age, phone, position, ability_tier)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [username, passwordHash, jersey_number ?? null, playerAge, phone || '', position || null, abilityTier]
   );
@@ -132,7 +132,7 @@ router.put('/:id/ability-and-position', requireAdminOrEditor, async (ctx) => {
   }
 
   // Check target exists
-  const [target] = await pool.query('SELECT id FROM `user` WHERE id = ?', [targetId]);
+  const [target] = await pool.query('SELECT id FROM `tu_sys_user` WHERE id = ?', [targetId]);
   if (target.length === 0) {
     return fail(ctx, '目标用户不存在', 404);
   }
@@ -161,7 +161,7 @@ router.put('/:id/ability-and-position', requireAdminOrEditor, async (ctx) => {
   values.push(targetId);
 
   await pool.query(
-    `UPDATE \`user\` SET ${fields.join(', ')} WHERE id = ?`,
+    `UPDATE \`tu_sys_user\` SET ${fields.join(', ')} WHERE id = ?`,
     values
   );
 
@@ -186,12 +186,12 @@ router.put('/:id/role', requireAdmin, async (ctx) => {
     return fail(ctx, '不能修改自己的角色', 400);
   }
 
-  const [target] = await pool.query('SELECT id FROM `user` WHERE id = ?', [targetId]);
+  const [target] = await pool.query('SELECT id FROM `tu_sys_user` WHERE id = ?', [targetId]);
   if (target.length === 0) {
     return fail(ctx, '目标用户不存在', 404);
   }
 
-  await pool.query('UPDATE `user` SET role = ? WHERE id = ?', [role, targetId]);
+  await pool.query('UPDATE `tu_sys_user` SET role = ? WHERE id = ?', [role, targetId]);
   success(ctx, null, '角色更新成功');
 });
 
@@ -206,7 +206,7 @@ router.put('/:id/jersey-number', async (ctx) => {
 
   // Role check: admin or captain
   const userId = ctx.state.user.id;
-  const [userRows] = await pool.query('SELECT role FROM `user` WHERE id = ?', [userId]);
+  const [userRows] = await pool.query('SELECT role FROM `tu_sys_user` WHERE id = ?', [userId]);
   if (!userRows.length) return fail(ctx, '用户不存在', 404);
   if (userRows[0].role !== 'admin' && userRows[0].role !== 'captain') {
     return fail(ctx, '权限不足：仅队长和管理员可设置号码', 403);
@@ -220,11 +220,11 @@ router.put('/:id/jersey-number', async (ctx) => {
   }
 
   // Check target exists
-  const [target] = await pool.query('SELECT id FROM `user` WHERE id = ?', [targetId]);
+  const [target] = await pool.query('SELECT id FROM `tu_sys_user` WHERE id = ?', [targetId]);
   if (!target.length) return fail(ctx, '目标用户不存在', 404);
 
   await pool.query(
-    'UPDATE `user` SET jersey_number = ? WHERE id = ?',
+    'UPDATE `tu_sys_user` SET jersey_number = ? WHERE id = ?',
     [jersey_number ?? null, targetId]
   );
 

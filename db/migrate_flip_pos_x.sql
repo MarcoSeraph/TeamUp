@@ -8,4 +8,4 @@
 -- Run: mysql -u your_user -p teamup < db/migrate_flip_pos_x.sql
 -- ============================================================
 
-UPDATE lineup_player SET pos_x = 100 - pos_x;
+UPDATE tu_match_lineup_player SET pos_x = 100 - pos_x;

@@ -20,7 +20,7 @@ router.get('/list', async (ctx) => {
   const offset = (page - 1) * pageSize;
 
   // Total count
-  const [countRows] = await pool.query('SELECT COUNT(*) AS total FROM finance');
+  const [countRows] = await pool.query('SELECT COUNT(*) AS total FROM tu_fin_record');
   const total = countRows[0].total;
 
   // Paginated records with operator info
@@ -29,8 +29,8 @@ router.get('/list', async (ctx) => {
        f.id, f.match_id, f.type, f.amount, f.description, f.operator_id, f.created_at,
        u.username AS operator_username,
        u.nickname AS operator_nickname
-     FROM finance f
-     LEFT JOIN \`user\` u ON f.operator_id = u.id
+     FROM tu_fin_record f
+     LEFT JOIN \`tu_sys_user\` u ON f.operator_id = u.id
      ORDER BY f.created_at DESC
      LIMIT ? OFFSET ?`,
     [pageSize, offset]
@@ -68,7 +68,7 @@ router.post('/add', async (ctx) => {
   // If match_id is provided, verify the match exists
   if (match_id) {
     const [matchRows] = await pool.query(
-      'SELECT id FROM `match` WHERE id = ?',
+      'SELECT id FROM `tu_match_info` WHERE id = ?',
       [match_id]
     );
     if (matchRows.length === 0) {
@@ -77,7 +77,7 @@ router.post('/add', async (ctx) => {
   }
 
   const [result] = await pool.query(
-    `INSERT INTO finance (match_id, type, amount, description, operator_id)
+    `INSERT INTO tu_fin_record (match_id, type, amount, description, operator_id)
      VALUES (?, ?, ?, ?, ?)`,
     [
       match_id || null,
@@ -100,7 +100,7 @@ router.get('/summary', async (ctx) => {
     `SELECT
        COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS total_income,
        COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS total_expense
-     FROM finance`
+     FROM tu_fin_record`
   );
 
   const { total_income, total_expense } = rows[0];

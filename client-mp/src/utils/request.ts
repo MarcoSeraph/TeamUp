@@ -15,6 +15,13 @@ export const API_BASE_URL: string =
 /** 静态资源（图片）站点 origin，例如 http://localhost:3000 */
 export const ASSET_ORIGIN: string = API_BASE_URL.replace(/\/api\/?$/, '')
 
+/**
+ * 会话失效事件名。
+ * 请求层只负责清 storage，Pinia 内存态由 App.vue 订阅该事件后重置——
+ * 两边都清，登录页才不会因为内存里残留的 token 误判为「已登录」。
+ */
+export const AUTH_EXPIRED_EVENT = 'auth:expired'
+
 function showToast(title: string) {
   uni.showToast({ title, icon: 'none' })
 }
@@ -26,6 +33,8 @@ function clearAuthState() {
 
 function handleUnauthorized() {
   clearAuthState()
+  // 不 emit 的话 store.token 仍非空，登录页 onShow 会走「已登录」分支卡在 pending
+  uni.$emit(AUTH_EXPIRED_EVENT)
   uni.reLaunch({ url: '/pages/login/index' })
   showToast('登录已过期，请重新登录')
 }

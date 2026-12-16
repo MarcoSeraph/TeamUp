@@ -1,0 +1,12 @@
+{
+  "watch": ["app.js", "src/"],
+  "ext": "js,mjs,cjs,json",
+  "ignore": [
+    "src/**/__tests__/**",
+    "src/**/__mocks__/**",
+    "**/*.test.js",
+    "**/*.spec.js"
+  ],
+  "delay": 300,
+  "verbose": false
+}

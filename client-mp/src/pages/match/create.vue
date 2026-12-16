@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useMatchCreate } from '@/views/match/hooks/useMatchCreate'
 
 const {
+  branchStore,
+  branchId,
   title,
   location,
   maxPlayers,
@@ -19,6 +22,24 @@ const {
   onEndTimeConfirm,
   handleSubmit,
 } = useMatchCreate()
+
+const selectedBranchIndex = computed(() => {
+  const idx = branchStore.branchList.findIndex((b) => b.id === branchId.value)
+  return idx >= 0 ? idx : 0
+})
+
+const selectedBranchName = computed(() => {
+  const b = branchStore.branchList.find((item) => item.id === branchId.value)
+  return b ? b.name : '请选择分舵'
+})
+
+function handleBranchChange(e: any) {
+  const idx = Number(e.detail.value)
+  const target = branchStore.branchList[idx]
+  if (target) {
+    branchId.value = target.id
+  }
+}
 
 const typeOptions = [
   { label: '⚽ 友谊赛', value: 'friendly' },
@@ -52,6 +73,25 @@ const maxDate = new Date().getTime() + 365 * 24 * 3600 * 1000
               custom-class="inner-input"
             />
           </view>
+        </view>
+
+        <view class="field-group">
+          <text class="field-label">发布分舵</text>
+          <picker
+            mode="selector"
+            :range="branchStore.branchList"
+            range-key="name"
+            :value="selectedBranchIndex"
+            @change="handleBranchChange"
+          >
+            <view class="custom-field picker-field">
+              <wd-icon name="location" size="18px" color="var(--color-primary)" custom-class="field-icon" />
+              <text class="picker-value">
+                {{ selectedBranchName }}
+              </text>
+              <wd-icon name="arrow-down" size="14px" color="var(--color-text-muted)" />
+            </view>
+          </picker>
         </view>
 
         <view class="field-group">

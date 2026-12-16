@@ -190,6 +190,7 @@ onUnmounted(() => {
       <!-- Hero Section -->
       <view class="hero-section glass-card">
         <view class="hero-status">
+          <text v-if="match.branch_name" class="branch-badge">📍 {{ match.branch_name }}</text>
           <text
             class="status-badge"
             :style="{ color: getStatusColor(match.status), borderColor: getStatusColor(match.status) }"
@@ -601,6 +602,16 @@ onUnmounted(() => {
   padding: 6rpx 20rpx;
   border: 2rpx solid;
   border-radius: 40rpx;
+}
+
+.branch-badge {
+  font-size: 24rpx;
+  font-weight: 600;
+  padding: 6rpx 20rpx;
+  border-radius: 40rpx;
+  background: #f0f5ff;
+  color: #2f6bff;
+  border: 1.5rpx solid rgba(47, 107, 255, 0.25);
 }
 
 .creator-badge {

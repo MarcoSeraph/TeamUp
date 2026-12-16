@@ -2,6 +2,16 @@ export type UserRole = 'admin' | 'captain' | 'editor' | 'member' | 'pending'
 export type MatchType = 'friendly' | 'league' | 'cup'
 export type MatchStatus = 'open' | 'full' | 'closed' | 'completed' | 'cancelled'
 
+export interface BranchInfo {
+  id: number
+  name: string
+  city: string
+  code: string
+  logo_url: string
+  description?: string
+  is_active: number
+}
+
 export interface UserInfo {
   id: number
   username: string
@@ -12,6 +22,8 @@ export interface UserInfo {
   role: UserRole
   jersey_number?: number
   ability_tier?: 'A' | 'B' | 'C' | 'D'
+  branch_id?: number
+  branch_name?: string
 }
 
 export interface MatchInfo {
@@ -32,6 +44,8 @@ export interface MatchInfo {
   guests_count: number
   created_at: string
   has_stats?: boolean
+  branch_id?: number
+  branch_name?: string
 }
 
 export interface SignupInfo {

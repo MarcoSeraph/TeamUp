@@ -27,7 +27,7 @@ router.post('/signup', async (ctx) => {
 
   // Verify match exists and is open for signups
   const [matchRows] = await pool.query(
-    'SELECT id, max_players, status FROM `match` WHERE id = ?',
+    'SELECT id, max_players, status FROM `tu_match_info` WHERE id = ?',
     [match_id]
   );
 
@@ -43,7 +43,7 @@ router.post('/signup', async (ctx) => {
 
   // Check if user has an existing record (including cancelled)
   const [existingRows] = await pool.query(
-    `SELECT id, status FROM attendance
+    `SELECT id, status FROM tu_match_attendance
      WHERE match_id = ? AND user_id = ?`,
     [match_id, userId]
   );
@@ -54,7 +54,7 @@ router.post('/signup', async (ctx) => {
 
   // Count currently confirmed attendees
   const [countRows] = await pool.query(
-    `SELECT COALESCE(SUM(1 + guests_count), 0) AS confirmed_count FROM attendance
+    `SELECT COALESCE(SUM(1 + guests_count), 0) AS confirmed_count FROM tu_match_attendance
      WHERE match_id = ? AND status = 'confirmed'`,
     [match_id]
   );
@@ -73,7 +73,7 @@ router.post('/signup', async (ctx) => {
 
     // Get the current max queue_order for waiting users in this match
     const [maxOrderRows] = await pool.query(
-      `SELECT COALESCE(MAX(queue_order), 0) AS max_order FROM attendance
+      `SELECT COALESCE(MAX(queue_order), 0) AS max_order FROM tu_match_attendance
        WHERE match_id = ? AND status = 'waiting'`,
       [match_id]
     );
@@ -87,13 +87,13 @@ router.post('/signup', async (ctx) => {
     if (existingRows.length > 0) {
       recordId = existingRows[0].id;
       await pool.query(
-        `UPDATE attendance SET status = ?, queue_order = ?, guests_count = ?, signed_at = CURRENT_TIMESTAMP
+        `UPDATE tu_match_attendance SET status = ?, queue_order = ?, guests_count = ?, signed_at = CURRENT_TIMESTAMP
          WHERE id = ?`,
         [insertStatus, queueOrder, guests_count, recordId]
       );
     } else {
       const [result] = await pool.query(
-        `INSERT INTO attendance (match_id, user_id, status, queue_order, guests_count)
+        `INSERT INTO tu_match_attendance (match_id, user_id, status, queue_order, guests_count)
          VALUES (?, ?, ?, ?, ?)`,
         [match_id, userId, insertStatus, queueOrder, guests_count]
       );
@@ -103,14 +103,14 @@ router.post('/signup', async (ctx) => {
     // If this confirmation fills the match, update match status to 'full'
     if (insertStatus === 'confirmed') {
       const [newCountRows] = await pool.query(
-        `SELECT COALESCE(SUM(1 + guests_count), 0) AS confirmed_count FROM attendance
+        `SELECT COALESCE(SUM(1 + guests_count), 0) AS confirmed_count FROM tu_match_attendance
          WHERE match_id = ? AND status = 'confirmed'`,
         [match_id]
       );
 
       if (Number(newCountRows[0].confirmed_count) >= match.max_players) {
         await pool.query(
-          "UPDATE `match` SET status = 'full' WHERE id = ? AND status = 'open'",
+          "UPDATE `tu_match_info` SET status = 'full' WHERE id = ? AND status = 'open'",
           [match_id]
         );
       }
@@ -144,7 +144,7 @@ router.post('/cancel', async (ctx) => {
 
   // Get the user's active attendance record
   const [attendanceRows] = await pool.query(
-    `SELECT id, status, queue_order FROM attendance
+    `SELECT id, status, queue_order FROM tu_match_attendance
      WHERE match_id = ? AND user_id = ? AND status != 'cancelled'`,
     [match_id, userId]
   );
@@ -158,14 +158,14 @@ router.post('/cancel', async (ctx) => {
 
   // Cancel the record
   await pool.query(
-    "UPDATE attendance SET status = 'cancelled', queue_order = 0 WHERE id = ?",
+    "UPDATE tu_match_attendance SET status = 'cancelled', queue_order = 0 WHERE id = ?",
     [record.id]
   );
 
   // If the cancelled record was 'confirmed', promote the first waiting user
   if (wasPreviouslyConfirmed) {
     const [waitingRows] = await pool.query(
-      `SELECT id FROM attendance
+      `SELECT id FROM tu_match_attendance
        WHERE match_id = ? AND status = 'waiting'
        ORDER BY queue_order ASC
        LIMIT 1`,
@@ -174,7 +174,7 @@ router.post('/cancel', async (ctx) => {
 
     if (waitingRows.length > 0) {
       await pool.query(
-        "UPDATE attendance SET status = 'confirmed', queue_order = 0 WHERE id = ?",
+        "UPDATE tu_match_attendance SET status = 'confirmed', queue_order = 0 WHERE id = ?",
         [waitingRows[0].id]
       );
     }
@@ -182,13 +182,13 @@ router.post('/cancel', async (ctx) => {
     // Recheck match status — if it was 'full', set back to 'open'
     // (unless another waiter was promoted and it's still full)
     const [confirmedCount] = await pool.query(
-      `SELECT COALESCE(SUM(1 + guests_count), 0) AS cnt FROM attendance
+      `SELECT COALESCE(SUM(1 + guests_count), 0) AS cnt FROM tu_match_attendance
        WHERE match_id = ? AND status = 'confirmed'`,
       [match_id]
     );
 
     const [matchRows] = await pool.query(
-      'SELECT max_players, status FROM `match` WHERE id = ?',
+      'SELECT max_players, status FROM `tu_match_info` WHERE id = ?',
       [match_id]
     );
 
@@ -196,7 +196,7 @@ router.post('/cancel', async (ctx) => {
       const matchInfo = matchRows[0];
       if (matchInfo.status === 'full' && Number(confirmedCount[0].cnt) < matchInfo.max_players) {
         await pool.query(
-          "UPDATE `match` SET status = 'open' WHERE id = ?",
+          "UPDATE `tu_match_info` SET status = 'open' WHERE id = ?",
           [match_id]
         );
       }
@@ -220,8 +220,8 @@ router.get('/:matchId', async (ctx) => {
   const [confirmed] = await pool.query(
     `SELECT a.id, a.user_id, a.status, a.queue_order, a.signed_at, a.guests_count,
             u.username, u.nickname, u.avatar_url, u.position
-     FROM attendance a
-     LEFT JOIN \`user\` u ON a.user_id = u.id
+     FROM tu_match_attendance a
+     LEFT JOIN \`tu_sys_user\` u ON a.user_id = u.id
      WHERE a.match_id = ? AND a.status = 'confirmed'
      ORDER BY a.signed_at ASC`,
     [matchId]
@@ -231,8 +231,8 @@ router.get('/:matchId', async (ctx) => {
   const [waiting] = await pool.query(
     `SELECT a.id, a.user_id, a.status, a.queue_order, a.signed_at, a.guests_count,
             u.username, u.nickname, u.avatar_url, u.position
-     FROM attendance a
-     LEFT JOIN \`user\` u ON a.user_id = u.id
+     FROM tu_match_attendance a
+     LEFT JOIN \`tu_sys_user\` u ON a.user_id = u.id
      WHERE a.match_id = ? AND a.status = 'waiting'
      ORDER BY a.queue_order ASC`,
     [matchId]
@@ -242,8 +242,8 @@ router.get('/:matchId', async (ctx) => {
   const [cancelled] = await pool.query(
     `SELECT a.id, a.user_id, a.status, a.queue_order, a.signed_at, a.guests_count,
             u.username, u.nickname, u.avatar_url, u.position
-     FROM attendance a
-     LEFT JOIN \`user\` u ON a.user_id = u.id
+     FROM tu_match_attendance a
+     LEFT JOIN \`tu_sys_user\` u ON a.user_id = u.id
      WHERE a.match_id = ? AND a.status = 'cancelled'
      ORDER BY a.signed_at DESC`,
     [matchId]

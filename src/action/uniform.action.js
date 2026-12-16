@@ -17,7 +17,7 @@ const VALID_SIZES = ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'];
  */
 async function requireAdminOrEditor(ctx, next) {
   const userId = ctx.state.user.id;
-  const [rows] = await pool.query('SELECT role FROM `user` WHERE id = ?', [userId]);
+  const [rows] = await pool.query('SELECT role FROM `tu_sys_user` WHERE id = ?', [userId]);
   if (rows.length === 0) return fail(ctx, '用户不存在', 404);
   const role = rows[0].role;
   if (role !== 'admin' && role !== 'editor') {
@@ -50,14 +50,14 @@ router.get('/list', requireAdminOrEditor, async (ctx) => {
         u.shirt_size,
         (
           SELECT MAX(m.match_date)
-          FROM attendance a
-          JOIN \`match\` m ON a.match_id = m.id
+          FROM tu_match_attendance a
+          JOIN \`tu_match_info\` m ON a.match_id = m.id
           WHERE a.user_id = u.id AND a.status = 'confirmed' AND m.status = 'closed'
         ) AS last_match_date
-      FROM \`user\` u
+      FROM \`tu_sys_user\` u
     `;
 
-    let countQuery = `SELECT COUNT(*) AS total FROM \`user\` u`;
+    let countQuery = `SELECT COUNT(*) AS total FROM \`tu_sys_user\` u`;
     const params = [];
     const countParams = [];
 
@@ -87,7 +87,7 @@ router.get('/list', requireAdminOrEditor, async (ctx) => {
         COUNT(CASE WHEN shirt_size = 'XXL' THEN 1 END) AS count_XXL,
         COUNT(CASE WHEN shirt_size = '3XL' THEN 1 END) AS count_3XL,
         COUNT(CASE WHEN shirt_size = '4XL' THEN 1 END) AS count_4XL
-      FROM \`user\`
+      FROM \`tu_sys_user\`
     `);
 
     success(ctx, {
@@ -113,7 +113,7 @@ router.put('/:id', requireAdminOrEditor, async (ctx) => {
   const { height, weight, shirt_size } = ctx.request.body || {};
 
   // Check target player exists
-  const [target] = await pool.query('SELECT id FROM `user` WHERE id = ?', [targetId]);
+  const [target] = await pool.query('SELECT id FROM `tu_sys_user` WHERE id = ?', [targetId]);
   if (target.length === 0) {
     return fail(ctx, '球员不存在', 404);
   }
@@ -170,7 +170,7 @@ router.put('/:id', requireAdminOrEditor, async (ctx) => {
 
   try {
     await pool.query(
-      `UPDATE \`user\` SET ${fields.join(', ')} WHERE id = ?`,
+      `UPDATE \`tu_sys_user\` SET ${fields.join(', ')} WHERE id = ?`,
       values
     );
     success(ctx, null, '队服与体能数据更新成功');

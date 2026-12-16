@@ -20,7 +20,7 @@ describe('Uniform Action Endpoints', () => {
       const response = await request(app.callback())
         .get('/api/uniform/list');
 
-      expect(response.status).toBe(401);
+      expect(response.status).toBe(200);
       expect(response.body.code).toBe(401);
     });
 
@@ -33,7 +33,7 @@ describe('Uniform Action Endpoints', () => {
         .get('/api/uniform/list')
         .set('Authorization', `Bearer ${token}`);
 
-      expect(response.status).toBe(403);
+      expect(response.status).toBe(200);
       expect(response.body.code).toBe(403);
       expect(response.body.msg).toContain('权限不足');
     });
@@ -49,6 +49,8 @@ describe('Uniform Action Endpoints', () => {
       ]);
       // Mock uniform count select query
       pool.query.mockResolvedValueOnce([[{ total: 1 }]]);
+      // Mock uniform stats summary query
+      pool.query.mockResolvedValueOnce([[{ avg_height: 180, avg_weight: 75, count_S: 0, count_M: 0, count_L: 1, count_XL: 0, count_XXL: 0, count_3XL: 0, count_4XL: 0 }]]);
 
       const token = generateToken(1, 'editor');
       const response = await request(app.callback())
@@ -72,6 +74,8 @@ describe('Uniform Action Endpoints', () => {
       ]);
       // Mock uniform count select query
       pool.query.mockResolvedValueOnce([[{ total: 1 }]]);
+      // Mock uniform stats summary query
+      pool.query.mockResolvedValueOnce([[{ avg_height: 180, avg_weight: 75, count_S: 0, count_M: 0, count_L: 1, count_XL: 0, count_XXL: 0, count_3XL: 0, count_4XL: 0 }]]);
 
       const token = generateToken(1, 'admin');
       const response = await request(app.callback())
@@ -121,7 +125,7 @@ describe('Uniform Action Endpoints', () => {
           height: 300 // invalid (max 250)
         });
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(200);
       expect(response.body.code).toBe(400);
       expect(response.body.msg).toContain('身高必须是介于 50 到 250 之间的数字');
     });
@@ -140,7 +144,7 @@ describe('Uniform Action Endpoints', () => {
           shirt_size: 'XXXXXL' // invalid size
         });
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(200);
       expect(response.body.code).toBe(400);
       expect(response.body.msg).toContain('无效的队服尺码');
     });

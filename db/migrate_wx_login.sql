@@ -14,6 +14,6 @@
 -- Run manually: mysql -u your_user -p teamup < db/migrate_wx_login.sql
 -- ============================================================
 
-ALTER TABLE `user`
+ALTER TABLE `tu_sys_user`
   ADD COLUMN `openid` VARCHAR(64) DEFAULT NULL COMMENT 'WeChat openid (mp login)' AFTER `password_hash`,
   ADD UNIQUE KEY `uk_openid` (`openid`);

@@ -45,6 +45,11 @@ export const uniStub = {
   login: vi.fn(),
   getFileSystemManager: vi.fn(),
   connectSocket: vi.fn(),
+
+  // ---- 全局事件（请求层 401 → App.vue 重置 store 的通道） ----
+  $emit: vi.fn(),
+  $on: vi.fn(),
+  $off: vi.fn(),
 }
 
 ;(globalThis as unknown as Record<string, unknown>).uni = uniStub

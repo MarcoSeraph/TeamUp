@@ -5,3 +5,7 @@ server/public/*
 .DS_Store
 *.log
 client/dist/
+project.private.config.json
+.codebuddy
+.claude
+tmp_*

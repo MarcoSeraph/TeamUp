@@ -21,7 +21,7 @@ const router = new Router({ prefix: '/api/lineup' });
  */
 async function requireCaptainOrAdmin(ctx) {
   const [rows] = await pool.query(
-    'SELECT role FROM `user` WHERE id = ?',
+    'SELECT role FROM `tu_sys_user` WHERE id = ?',
     [ctx.state.user.id]
   );
   if (!rows.length || (rows[0].role !== 'admin' && rows[0].role !== 'captain')) {
@@ -37,8 +37,8 @@ async function requireCaptainOrAdmin(ctx) {
 async function getLineupWithPlayers(lineupId) {
   const [lineupRows] = await pool.query(
     `SELECT l.*, u.nickname AS creator_nickname
-     FROM lineup l
-     LEFT JOIN user u ON u.id = l.created_by
+     FROM tu_match_lineup l
+     LEFT JOIN tu_sys_user u ON u.id = l.created_by
      WHERE l.id = ?`,
     [lineupId]
   );
@@ -46,8 +46,8 @@ async function getLineupWithPlayers(lineupId) {
 
   const [playerRows] = await pool.query(
     `SELECT lp.*, u.username, COALESCE(NULLIF(u.nickname, ''), lp.nickname, u.username) AS nickname, u.avatar_url, u.position
-     FROM lineup_player lp
-     LEFT JOIN user u ON u.id = lp.user_id
+     FROM tu_match_lineup_player lp
+     LEFT JOIN tu_sys_user u ON u.id = lp.user_id
      WHERE lp.lineup_id = ?
      ORDER BY lp.id ASC`,
     [lineupId]
@@ -132,7 +132,7 @@ router.get('/match/:matchId/active', async (ctx) => {
   const { matchId } = ctx.params;
 
   // Check match exists
-  const [matchRows] = await pool.query('SELECT id FROM `match` WHERE id = ?', [matchId]);
+  const [matchRows] = await pool.query('SELECT id FROM `tu_match_info` WHERE id = ?', [matchId]);
   if (!matchRows.length) return fail(ctx, '比赛不存在', 404);
 
   const lineups = [];
@@ -140,7 +140,7 @@ router.get('/match/:matchId/active', async (ctx) => {
   for (let setNumber = 1; setNumber <= 3; setNumber++) {
     // Try draft first for this set
     const [draftRows] = await pool.query(
-      `SELECT id FROM lineup WHERE match_id = ? AND set_number = ? AND status = 'draft' LIMIT 1`,
+      `SELECT id FROM tu_match_lineup WHERE match_id = ? AND set_number = ? AND status = 'draft' LIMIT 1`,
       [matchId, setNumber]
     );
 
@@ -150,7 +150,7 @@ router.get('/match/:matchId/active', async (ctx) => {
     } else {
       // Fall back to latest published for this set
       const [pubRows] = await pool.query(
-        `SELECT id FROM lineup WHERE match_id = ? AND set_number = ? AND status = 'published' ORDER BY published_at DESC LIMIT 1`,
+        `SELECT id FROM tu_match_lineup WHERE match_id = ? AND set_number = ? AND status = 'published' ORDER BY published_at DESC LIMIT 1`,
         [matchId, setNumber]
       );
       if (pubRows.length > 0) {
@@ -186,8 +186,8 @@ router.get('/match/:matchId/history', async (ctx) => {
 
   const [rows] = await pool.query(
     `SELECT l.*, u.nickname AS creator_nickname
-     FROM lineup l
-     LEFT JOIN user u ON u.id = l.created_by
+     FROM tu_match_lineup l
+     LEFT JOIN tu_sys_user u ON u.id = l.created_by
      WHERE l.match_id = ? AND l.status = 'published'
      ORDER BY l.published_at DESC`,
     [matchId]
@@ -239,7 +239,7 @@ router.post('/match/:matchId/draft', async (ctx) => {
   }
 
   // Check match exists
-  const [matchRows] = await pool.query('SELECT id, status FROM `match` WHERE id = ?', [matchId]);
+  const [matchRows] = await pool.query('SELECT id, status FROM `tu_match_info` WHERE id = ?', [matchId]);
   if (!matchRows.length) return fail(ctx, '比赛不存在', 404);
   if (matchRows[0].status === 'cancelled') return fail(ctx, '比赛已取消', 400);
 
@@ -251,7 +251,7 @@ router.post('/match/:matchId/draft', async (ctx) => {
 
     // Upsert draft lineup by (match_id, set_number)
     const [existing] = await conn.query(
-      `SELECT id FROM lineup WHERE match_id = ? AND set_number = ? AND status = 'draft' LIMIT 1`,
+      `SELECT id FROM tu_match_lineup WHERE match_id = ? AND set_number = ? AND status = 'draft' LIMIT 1`,
       [matchId, set_number]
     );
 
@@ -259,15 +259,15 @@ router.post('/match/:matchId/draft', async (ctx) => {
     if (existing.length > 0) {
       lineupId = existing[0].id;
       await conn.query(
-        `UPDATE lineup SET formation = ?, team_size = ?, notes = ?, updated_at = NOW()
+        `UPDATE tu_match_lineup SET formation = ?, team_size = ?, notes = ?, updated_at = NOW()
          WHERE id = ?`,
         [formation, team_size, notes || null, lineupId]
       );
       // Delete old player positions
-      await conn.query('DELETE FROM lineup_player WHERE lineup_id = ?', [lineupId]);
+      await conn.query('DELETE FROM tu_match_lineup_player WHERE lineup_id = ?', [lineupId]);
     } else {
       const [result] = await conn.query(
-        `INSERT INTO lineup (match_id, set_number, formation, team_size, status, notes, created_by)
+        `INSERT INTO tu_match_lineup (match_id, set_number, formation, team_size, status, notes, created_by)
          VALUES (?, ?, ?, ?, 'draft', ?, ?)`,
         [matchId, set_number, formation, team_size, notes || null, createdBy]
       );
@@ -279,7 +279,7 @@ router.post('/match/:matchId/draft', async (ctx) => {
     let jerseyMap = {};
     if (userIds.length > 0) {
       const [jerseyRows] = await conn.query(
-        `SELECT id, jersey_number FROM user WHERE id IN (${userIds.map(() => '?').join(',')})`,
+        `SELECT id, jersey_number FROM tu_sys_user WHERE id IN (${userIds.map(() => '?').join(',')})`,
         userIds
       );
       for (const row of jerseyRows) {
@@ -295,7 +295,7 @@ router.post('/match/:matchId/draft', async (ctx) => {
       }
 
       await conn.query(
-        `INSERT INTO lineup_player (lineup_id, user_id, pos_x, pos_y, position_label, jersey_number, nickname)
+        `INSERT INTO tu_match_lineup_player (lineup_id, user_id, pos_x, pos_y, position_label, jersey_number, nickname)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [
           lineupId,
@@ -343,7 +343,7 @@ router.post('/match/:matchId/publish', async (ctx) => {
 
     // Find the draft for this set
     const [draftRows] = await conn.query(
-      `SELECT id, team_size FROM lineup WHERE match_id = ? AND set_number = ? AND status = 'draft' LIMIT 1`,
+      `SELECT id, team_size FROM tu_match_lineup WHERE match_id = ? AND set_number = ? AND status = 'draft' LIMIT 1`,
       [matchId, set_number]
     );
 
@@ -355,7 +355,7 @@ router.post('/match/:matchId/publish', async (ctx) => {
 
     // Check at least one player assigned
     const [countRows] = await conn.query(
-      'SELECT COUNT(*) AS cnt FROM lineup_player WHERE lineup_id = ?',
+      'SELECT COUNT(*) AS cnt FROM tu_match_lineup_player WHERE lineup_id = ?',
       [lineupId]
     );
     if (countRows[0].cnt === 0) {
@@ -363,12 +363,12 @@ router.post('/match/:matchId/publish', async (ctx) => {
     }
 
     // Get match title for notification
-    const [matchRows] = await conn.query('SELECT title FROM `match` WHERE id = ?', [matchId]);
+    const [matchRows] = await conn.query('SELECT title FROM `tu_match_info` WHERE id = ?', [matchId]);
     const matchTitle = matchRows[0]?.title || '';
 
     // Publish
     await conn.query(
-      `UPDATE lineup SET status = 'published', published_at = NOW(), updated_at = NOW()
+      `UPDATE tu_match_lineup SET status = 'published', published_at = NOW(), updated_at = NOW()
        WHERE id = ?`,
       [lineupId]
     );
@@ -380,7 +380,7 @@ router.post('/match/:matchId/publish', async (ctx) => {
 
     // Send SSE notification to all confirmed attendees
     const [attendees] = await pool.query(
-      `SELECT user_id FROM attendance WHERE match_id = ? AND status = 'confirmed'`,
+      `SELECT user_id FROM tu_match_attendance WHERE match_id = ? AND status = 'confirmed'`,
       [matchId]
     );
     const userIds = attendees.map(a => a.user_id);
@@ -430,7 +430,7 @@ router.delete('/match/:matchId/draft', async (ctx) => {
     await conn.beginTransaction();
 
     const [draftRows] = await conn.query(
-      `SELECT id FROM lineup WHERE match_id = ? AND set_number = ? AND status = 'draft' LIMIT 1`,
+      `SELECT id FROM tu_match_lineup WHERE match_id = ? AND set_number = ? AND status = 'draft' LIMIT 1`,
       [matchId, setNumber]
     );
 
@@ -440,8 +440,8 @@ router.delete('/match/:matchId/draft', async (ctx) => {
 
     const lineupId = draftRows[0].id;
 
-    await conn.query('DELETE FROM lineup_player WHERE lineup_id = ?', [lineupId]);
-    await conn.query('DELETE FROM lineup WHERE id = ?', [lineupId]);
+    await conn.query('DELETE FROM tu_match_lineup_player WHERE lineup_id = ?', [lineupId]);
+    await conn.query('DELETE FROM tu_match_lineup WHERE id = ?', [lineupId]);
 
     await conn.commit();
 
@@ -471,7 +471,7 @@ router.post('/match/:matchId/auto-group', async (ctx) => {
   }
 
   // Check match exists
-  const [matchRows] = await pool.query('SELECT id, status FROM `match` WHERE id = ?', [matchId]);
+  const [matchRows] = await pool.query('SELECT id, status FROM `tu_match_info` WHERE id = ?', [matchId]);
   if (!matchRows.length) return fail(ctx, '比赛不存在', 404);
   if (matchRows[0].status === 'cancelled') return fail(ctx, '比赛已取消', 400);
 
@@ -484,8 +484,8 @@ router.post('/match/:matchId/auto-group', async (ctx) => {
     // 1. Fetch confirmed attendees
     const [players] = await conn.query(
       `SELECT u.id, u.nickname, u.username, u.position, u.jersey_number, u.ability_tier
-       FROM attendance a
-       JOIN \`user\` u ON a.user_id = u.id
+       FROM tu_match_attendance a
+       JOIN \`tu_sys_user\` u ON a.user_id = u.id
        WHERE a.match_id = ? AND a.status = 'confirmed'`,
       [matchId]
     );
@@ -565,7 +565,7 @@ router.post('/match/:matchId/auto-group', async (ctx) => {
 
       // Check if draft lineup exists
       const [existing] = await conn.query(
-        `SELECT id FROM lineup WHERE match_id = ? AND set_number = ? AND status = 'draft' LIMIT 1`,
+        `SELECT id FROM tu_match_lineup WHERE match_id = ? AND set_number = ? AND status = 'draft' LIMIT 1`,
         [matchId, setNumber]
       );
 
@@ -573,15 +573,15 @@ router.post('/match/:matchId/auto-group', async (ctx) => {
       if (existing.length > 0) {
         lineupId = existing[0].id;
         await conn.query(
-          `UPDATE lineup SET formation = '3-2-2', team_size = 8, updated_at = NOW()
+          `UPDATE tu_match_lineup SET formation = '3-2-2', team_size = 8, updated_at = NOW()
            WHERE id = ?`,
           [lineupId]
         );
         // Clear previous players
-        await conn.query('DELETE FROM lineup_player WHERE lineup_id = ?', [lineupId]);
+        await conn.query('DELETE FROM tu_match_lineup_player WHERE lineup_id = ?', [lineupId]);
       } else {
         const [result] = await conn.query(
-          `INSERT INTO lineup (match_id, set_number, formation, team_size, status, created_by)
+          `INSERT INTO tu_match_lineup (match_id, set_number, formation, team_size, status, created_by)
            VALUES (?, ?, '3-2-2', 8, 'draft', ?)`,
           [matchId, setNumber, createdBy]
         );
@@ -607,7 +607,7 @@ router.post('/match/:matchId/auto-group', async (ctx) => {
         }
 
         await conn.query(
-          `INSERT INTO lineup_player (lineup_id, user_id, pos_x, pos_y, position_label, jersey_number)
+          `INSERT INTO tu_match_lineup_player (lineup_id, user_id, pos_x, pos_y, position_label, jersey_number)
            VALUES (?, ?, ?, ?, ?, ?)`,
           [lineupId, p.id, x, y, label, p.jersey_number || null]
         );

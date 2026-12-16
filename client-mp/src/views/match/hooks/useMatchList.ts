@@ -1,8 +1,10 @@
 import { ref, computed } from 'vue'
 import { get } from '@/utils/request'
 import type { MatchInfo, MatchListData } from '@/types'
+import { useBranchStore } from '@/stores/branch'
 
 export function useMatchList() {
+  const branchStore = useBranchStore()
   const activeTab = ref(0)
   const matchList = ref<MatchInfo[]>([])
   const loading = ref(false)
@@ -27,11 +29,11 @@ export function useMatchList() {
       const params: Record<string, unknown> = {
         page: page.value,
         pageSize,
+        branch_id: branchStore.currentBranchId,
       }
       if (currentStatus.value) {
         params.status = currentStatus.value
       }
-      // Scheme A: change '/matches' to '/match/list'
       const res = await get<MatchListData>('/match/list', params)
       const list = res.data.list || []
 
@@ -73,7 +75,13 @@ export function useMatchList() {
     loadMore()
   }
 
+  function switchBranch(branchId: number) {
+    branchStore.setCurrentBranch(branchId)
+    onTabChange()
+  }
+
   return {
+    branchStore,
     activeTab,
     matchList,
     loading,
@@ -84,5 +92,6 @@ export function useMatchList() {
     loadMore,
     onRefresh,
     onTabChange,
+    switchBranch,
   }
 }

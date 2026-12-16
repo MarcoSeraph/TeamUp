@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
-import { onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app'
 import { useMatchList } from '@/views/match/hooks/useMatchList'
 import { useUserStore } from '@/stores/user'
 import { navTo } from '@/utils/nav'
@@ -8,6 +8,7 @@ import { onLineupPublished } from '@/composables/useWS'
 
 const userStore = useUserStore()
 const {
+  branchStore,
   activeTab,
   matchList,
   loading,
@@ -17,7 +18,21 @@ const {
   loadMore,
   onRefresh,
   onTabChange,
+  switchBranch,
 } = useMatchList()
+
+const currentBranchIndex = computed(() => {
+  const idx = branchStore.branchList.findIndex((b) => b.id === branchStore.currentBranchId)
+  return idx >= 0 ? idx : 0
+})
+
+function handleBranchPickerChange(e: any) {
+  const idx = Number(e.detail.value)
+  const target = branchStore.branchList[idx]
+  if (target) {
+    switchBranch(target.id)
+  }
+}
 
 function formatDate(dateStr: string): string {
   const d = new Date(dateStr)
@@ -64,6 +79,10 @@ function canRecordStats(match: any): boolean {
   return role === 'admin' || role === 'editor' || match.creator_id === userStore.userInfo.id
 }
 
+onShow(() => {
+  branchStore.fetchBranches()
+})
+
 onMounted(() => {
   loadMore()
   // 实时通知（Task 4.2）：阵容发布 → 刷新列表
@@ -102,8 +121,26 @@ onReachBottom(() => {
       <!-- Header -->
       <view class="page-header">
         <view class="header-bg-decor"></view>
-        <text class="page-title">⚽ 比赛列表</text>
-        <text class="page-subtitle">找到适合你的比赛</text>
+        <view class="header-top-row">
+          <view class="title-group">
+            <text class="page-title">⚽ 比赛列表</text>
+            <text class="page-subtitle">找到适合你的同城球局</text>
+          </view>
+          <!-- 分舵切换器 -->
+          <picker
+            mode="selector"
+            :range="branchStore.branchList"
+            range-key="name"
+            :value="currentBranchIndex"
+            @change="handleBranchPickerChange"
+          >
+            <view class="branch-pill">
+              <text class="pill-dot">📍</text>
+              <text class="pill-name">{{ branchStore.currentBranch.name }}</text>
+              <text class="pill-arrow">▾</text>
+            </view>
+          </picker>
+        </view>
       </view>
 
       <!-- Tabs -->
@@ -141,6 +178,9 @@ onReachBottom(() => {
           <view class="match-item-top">
             <text class="match-item-title">{{ match.title }}</text>
             <view class="match-tags-container">
+              <text v-if="match.branch_name" class="branch-badge-tag">
+                {{ match.branch_name }}
+              </text>
               <text
                 v-if="(match.status === 'closed' || match.status === 'completed') && canRecordStats(match) && match.has_stats"
                 class="stats-status-badge recorded"
@@ -257,6 +297,56 @@ onReachBottom(() => {
   border-radius: 50%;
   opacity: 0.06;
   filter: blur(80rpx);
+}
+
+.header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 1;
+}
+
+.title-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.branch-pill {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1.5rpx solid rgba(47, 107, 255, 0.25);
+  padding: 10rpx 20rpx;
+  border-radius: 32rpx;
+  box-shadow: 0 4rpx 16rpx rgba(47, 107, 255, 0.12);
+}
+
+.pill-dot {
+  font-size: 24rpx;
+}
+
+.pill-name {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #2f6bff;
+}
+
+.pill-arrow {
+  font-size: 22rpx;
+  color: #2f6bff;
+  margin-left: 2rpx;
+}
+
+.branch-badge-tag {
+  font-size: 20rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  background: #f0f5ff;
+  color: #2f6bff;
+  font-weight: 500;
+  border: 1rpx solid rgba(47, 107, 255, 0.2);
 }
 
 .page-title {

@@ -3,6 +3,7 @@ import { toast, toastSuccess, showLoading, hideLoading } from '@/utils/feedback'
 import { navReplace } from '@/utils/nav'
 import { post } from '@/utils/request'
 import type { MatchInfo, MatchType } from '@/types'
+import { useBranchStore } from '@/stores/branch'
 
 function pad2(n: number): string {
   return n.toString().padStart(2, '0')
@@ -13,6 +14,8 @@ function formatDatetime(d: Date): string {
 }
 
 export function useMatchCreate() {
+  const branchStore = useBranchStore()
+  const branchId = ref(branchStore.currentBranchId)
   const title = ref('')
   const location = ref('')
   const maxPlayers = ref(10)
@@ -82,6 +85,7 @@ export function useMatchCreate() {
         cost_per_person: costPerPerson.value,
         description: description.value.trim(),
         type: matchType.value,
+        branch_id: branchId.value,
       })
       hideLoading()
       toastSuccess('创建成功 ⚽')
@@ -94,6 +98,8 @@ export function useMatchCreate() {
   }
 
   return {
+    branchStore,
+    branchId,
     title,
     location,
     maxPlayers,

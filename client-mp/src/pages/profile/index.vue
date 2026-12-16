@@ -6,6 +6,7 @@ import { get, put, post } from '@/utils/request'
 import { toast, toastSuccess, showConfirm } from '@/utils/feedback'
 import { navTo } from '@/utils/nav'
 import { resolveAssetUrl } from '@/utils/asset'
+import { validateUsername } from '@/utils/username'
 import PlayerStatsDetail from '@/components/PlayerStatsDetail.vue'
 
 const userStore = useUserStore()
@@ -85,6 +86,7 @@ onShow(() => {
 // ---- Edit Profile state & logic ----
 const showEditPopup = ref(false)
 const editNickname = ref('')
+const editUsername = ref('')
 const editPhone = ref('')
 const editPosition = ref('')
 const uploadLoading = ref(false)
@@ -112,6 +114,7 @@ const positionOptions = [
 
 function openEditProfile() {
   editNickname.value = userStore.userInfo.nickname || ''
+  editUsername.value = userStore.userInfo.username || ''
   editPhone.value = userStore.userInfo.phone || ''
   editPosition.value = userStore.userInfo.position || ''
   editAvatarUrl.value = userStore.userInfo.avatar_url || ''
@@ -179,14 +182,35 @@ async function handleSaveProfile() {
     return
   }
 
+  // 用户名：与当前值相同则不提交（避免无谓的唯一性校验）；
+  // 变更后不能为空 —— 服务端对空串是按「不修改」处理的，会静默无效果
+  const originalUsername = userStore.userInfo.username || ''
+  const rawUsername = editUsername.value.trim()
+  const usernameChanged = rawUsername !== originalUsername
+  if (usernameChanged) {
+    if (!rawUsername) {
+      toast('用户名不能为空')
+      return
+    }
+    const checked = validateUsername(rawUsername, originalUsername)
+    if (!checked.ok) {
+      toast(checked.message || '用户名格式不正确')
+      return
+    }
+  }
+
   saveLoading.value = true
   try {
-    // 1. Update Profile (nickname, phone, position)
-    await put('/auth/update-profile', {
+    // 1. Update Profile (nickname, username, phone, position)
+    const payload: Record<string, unknown> = {
       nickname: editNickname.value.trim(),
       phone: editPhone.value.trim(),
       position: editPosition.value,
-    })
+    }
+    if (usernameChanged) {
+      payload.username = rawUsername
+    }
+    await put('/auth/update-profile', payload)
 
     // 2. Change Password if filled
     if (showChangePassword.value && (oldPassword.value || newPassword.value || confirmPassword.value)) {
@@ -316,6 +340,10 @@ function comingSoon() {
           <text class="info-value">{{ userStore.userInfo.phone || '未绑定' }}</text>
         </view>
         <view class="info-item">
+          <text class="info-label">常驻分舵</text>
+          <text class="info-value">📍 {{ userStore.userInfo.branch_name || '宁波分舵' }}</text>
+        </view>
+        <view class="info-item">
           <text class="info-label">角色</text>
           <text class="info-value">
             {{ userStore.userInfo.role === 'admin' ? '管理员' : (userStore.userInfo.role === 'editor' ? '记录员' : '成员') }}
@@ -438,6 +466,19 @@ function comingSoon() {
               <text class="field-label">昵称</text>
               <view class="custom-field">
                 <wd-input v-model="editNickname" no-border placeholder="请输入昵称" custom-class="inner-input" />
+              </view>
+            </view>
+
+            <view class="field-group">
+              <text class="field-label">用户名</text>
+              <view class="custom-field">
+                <wd-input
+                  v-model="editUsername"
+                  no-border
+                  placeholder="2-20 个字符，队内展示用"
+                  :maxlength="20"
+                  custom-class="inner-input"
+                />
               </view>
             </view>
 
