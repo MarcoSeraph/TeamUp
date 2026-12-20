@@ -116,7 +116,7 @@ flowchart TD
 
 ---
 
-#### - [ ] Task 1.2: 升级全局 Design Tokens、`--wot-*` 主题映射、`.glass-card` 与 `uni.scss`
+#### - [x] Task 1.2: 升级全局 Design Tokens、`--wot-*` 主题映射、`.glass-card` 与 `uni.scss`
 - **依赖**：Task 1.1
 - **预估规模**：S（2 个文件）
 - **涉及文件**：
@@ -136,9 +136,9 @@ flowchart TD
   4. **`uni.scss` — 对齐内置 SCSS 变量**：
      - 将 `$uni-color-primary` / `$uni-color-success` 对齐为 `#16A34A`，`$uni-color-warning: #F59E0B`，`$uni-color-error: #EF4444`，文字/背景/边框变量对齐 `#0F172A` / `#475569` / `#94A3B8` / `#F4F6F9` / `#E2E8F0`；保留顶部 `@import "wot-design-uni/components/common/abstracts/variable";`。
 - **验收标准**：
-  - [ ] `global.scss` 不再包含 `#1A1A2E`、`#16213E`、`#0F3460`、`#232946`、`rgba(22, 33, 62, ...)` 与 `backdrop-filter`。
-  - [ ] Spec 2.1 全部语义 Token 与 TDD 3.1.2 全部 `--wot-*` 变量均已定义。
-  - [ ] `uni.scss` 行为色对齐 `#16A34A` 体系且 SCSS 编译零告警。
+  - [x] `global.scss` 不再包含 `#1A1A2E`、`#16213E`、`#0F3460`、`#232946`、`rgba(22, 33, 62, ...)` 与 `backdrop-filter`。
+  - [x] Spec 2.1 全部语义 Token 与 TDD 3.1.2 全部 `--wot-*` 变量均已定义。
+  - [x] `uni.scss` 行为色对齐 `#16A34A` 体系且 SCSS 编译零告警。
 - **验证命令**：
   ```bash
   grep -niE "(#1a1a2e|#16213e|#0f3460|#232946|backdrop-filter|rgba\(22,\s*33,\s*62)" client-mp/src/styles/global.scss || echo "CLEAN"

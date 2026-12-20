@@ -3,40 +3,69 @@
  * 小程序以 page 选择器替代 :root 承载 CSS 变量。
  */
 page {
-  --color-primary: #10B981;
-  --color-primary-light: #34D399;
-  --color-primary-dark: #059669;
-  --color-accent: #F59E0B;
-  --color-accent-light: #FBBF24;
-  --color-bg: #1A1A2E;
-  --color-bg-card: #16213E;
-  --color-bg-elevated: #0F3460;
-  --color-bg-input: #232946;
-  --color-text: #E2E8F0;
-  --color-text-secondary: #94A3B8;
-  --color-text-muted: #64748B;
-  --color-danger: #EF4444;
-  --color-success: #10B981;
+  /* 画布与表面 */
+  --color-bg: #F4F6F9;
+  --color-bg-card: #FFFFFF;
+  --color-bg-elevated: #F8FAFC;
+  --color-bg-input: #F1F5F9;
+  --color-bg-subtle: #EEF2F6;
+  --color-bg-mask: rgba(15, 23, 42, 0.45);
+
+  /* 品牌与活力色 */
+  --color-primary: #16A34A;
+  --color-primary-light: #22C55E;
+  --color-primary-dark: #15803D;
+  --color-primary-soft: rgba(22, 163, 74, 0.10);
+  --color-accent: #F97316;
+  --color-accent-light: #FB923C;
+  --color-accent-soft: rgba(249, 115, 22, 0.12);
+
+  /* 文字层级 */
+  --color-text: #0F172A;
+  --color-text-secondary: #475569;
+  --color-text-muted: #94A3B8;
+  --color-text-inverse: #FFFFFF;
+  --color-text-inverse-secondary: rgba(255, 255, 255, 0.85);
+
+  /* 语义状态色 */
+  --color-success: #16A34A;
+  --color-success-soft: rgba(22, 163, 74, 0.10);
   --color-warning: #F59E0B;
-  --color-border: #334155;
-  --color-divider: #1E293B;
+  --color-warning-soft: rgba(245, 158, 11, 0.12);
+  --color-danger: #EF4444;
+  --color-danger-soft: rgba(239, 68, 68, 0.10);
+  --color-info: #0EA5E9;
+  --color-info-soft: rgba(14, 165, 233, 0.10);
+
+  /* 边框与分割 */
+  --color-border: #E2E8F0;
+  --color-divider: #F1F5F9;
+
+  /* wot-design-uni 主题映射 */
+  --wot-color-theme: #16A34A;
+  --wot-color-success: #16A34A;
+  --wot-color-warning: #F59E0B;
+  --wot-color-danger: #EF4444;
+  --wot-color-title: #0F172A;
+  --wot-color-content: #0F172A;
+  --wot-color-secondary: #475569;
+  --wot-color-aid: #94A3B8;
+  --wot-color-border: #E2E8F0;
+  --wot-color-border-light: #F1F5F9;
+  --wot-color-bg: #F4F6F9;
 
   --radius-sm: 16rpx;
   --radius-md: 24rpx;
   --radius-lg: 32rpx;
   --radius-xl: 48rpx;
 
-  --shadow-card: 0 8rpx 40rpx rgba(0, 0, 0, 0.3);
-  --shadow-elevated: 0 16rpx 64rpx rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 4rpx 20rpx rgba(15, 23, 42, 0.05);
+  --shadow-elevated: 0 12rpx 32rpx rgba(15, 23, 42, 0.10);
+  --shadow-primary: 0 8rpx 24rpx rgba(22, 163, 74, 0.24);
 
-  --gradient-primary: linear-gradient(135deg, #10B981 0%, #059669 100%);
-  --gradient-accent: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
-  --gradient-dark: linear-gradient(180deg, #1A1A2E 0%, #16213E 100%);
-  --gradient-hero: linear-gradient(135deg, #0F3460 0%, #1A1A2E 50%, #16213E 100%);
-
-  --glass-bg: rgba(22, 33, 62, 0.6);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-shadow: 0 16rpx 64rpx rgba(0, 0, 0, 0.3);
+  --gradient-hero: linear-gradient(135deg, #22C55E 0%, #16A34A 58%, #0D9488 100%);
+  --gradient-primary: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+  --gradient-accent: linear-gradient(135deg, #FB923C 0%, #F97316 100%);
 
   font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
@@ -48,11 +77,10 @@ page {
 
 /* ===== Utility Classes ===== */
 .glass-card {
-  background: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  border: 1rpx solid var(--glass-border);
+  background: var(--color-bg-card);
+  border: 1rpx solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--shadow-card);
 }
 
 .gradient-text {
@@ -65,9 +93,10 @@ page {
 .gradient-btn {
   background: var(--gradient-primary) !important;
   border: none !important;
-  color: #fff !important;
+  color: var(--color-text-inverse) !important;
   font-weight: 600 !important;
   border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-primary) !important;
 }
 
 /* ===== Animations ===== */
@@ -83,10 +112,10 @@ page {
 @keyframes pulse-glow {
   0%,
   100% {
-    box-shadow: 0 0 16rpx rgba(16, 185, 129, 0.3);
+    box-shadow: 0 0 16rpx rgba(22, 163, 74, 0.3);
   }
   50% {
-    box-shadow: 0 0 40rpx rgba(16, 185, 129, 0.6);
+    box-shadow: 0 0 40rpx rgba(22, 163, 74, 0.6);
   }
 }
 
