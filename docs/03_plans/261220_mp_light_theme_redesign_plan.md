@@ -208,7 +208,7 @@ flowchart TD
 
 ---
 
-#### - [ ] Task 2.2: 改造比赛列表页（`match/list.vue`）纯白头部、筛选 Tab 与赛事卡片
+#### - [x] Task 2.2: 改造比赛列表页（`match/list.vue`）纯白头部、筛选 Tab 与赛事卡片
 - **依赖**：Task 1.3
 - **预估规模**：S（1 个文件）
 - **涉及文件**：
@@ -220,8 +220,8 @@ flowchart TD
      - 赛事卡片状态标签统一语义：报名中用 `--color-success-soft` + `--color-success`，满员/候补用 `--color-accent-soft` + `--color-accent`，已结束/已取消用 `--color-bg-subtle` / `--color-danger-soft`。
      - 创建比赛悬浮按钮（如有）使用 `--gradient-primary` + `--shadow-primary`。
 - **验收标准**：
-  - [ ] `match/list.vue` 无暗色硬编码与旧 `#10B981` / `rgba(255, 255, 255, 0.0x)` 残留。
-  - [ ] 筛选态与比赛状态标签在浅色背景下层次清晰。
+  - [x] `match/list.vue` 无暗色硬编码与旧 `#10B981` / `rgba(255, 255, 255, 0.0x)` 残留。
+  - [x] 筛选态与比赛状态标签在浅色背景下层次清晰。
 - **验证命令**：
   ```bash
   grep -niE "(#1a1a2e|#16213e|#0f3460|#232946|#10b981|rgba\(255,\s*255,\s*255,\s*0\.0)" client-mp/src/pages/match/list.vue || echo "CLEAN"

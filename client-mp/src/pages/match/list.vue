@@ -5,6 +5,7 @@ import { useMatchList } from '@/views/match/hooks/useMatchList'
 import { useUserStore } from '@/stores/user'
 import { navTo } from '@/utils/nav'
 import { onLineupPublished } from '@/composables/useWS'
+import CustomNavbar from '@/components/CustomNavbar.vue'
 
 const userStore = useUserStore()
 const {
@@ -107,6 +108,7 @@ onReachBottom(() => {
 
 <template>
   <view class="match-list-page">
+    <CustomNavbar title="比赛" />
     <!-- Pending Lock Screen -->
     <view v-if="userStore.userInfo.role === 'pending'" class="pending-lock">
       <view class="pending-emoji">🏟️</view>
@@ -120,7 +122,6 @@ onReachBottom(() => {
     <template v-else>
       <!-- Header -->
       <view class="page-header">
-        <view class="header-bg-decor"></view>
         <view class="header-top-row">
           <view class="title-group">
             <text class="page-title">⚽ 比赛列表</text>
@@ -209,7 +210,7 @@ onReachBottom(() => {
               <text>{{ match.location }}</text>
             </view>
             <view class="info-row" v-if="match.cost_per_person > 0">
-              <wd-icon name="money-circle" size="15px" color="#FBBF24" />
+              <wd-icon name="money-circle" size="15px" color="var(--color-accent)" />
               <text>¥{{ match.cost_per_person }}/人</text>
             </view>
           </view>
@@ -242,7 +243,7 @@ onReachBottom(() => {
 
       <!-- FAB -->
       <view v-if="userStore.userInfo.role !== 'member'" class="fab-btn" @click="goCreate">
-        <wd-icon name="add" size="26px" color="#fff" />
+        <wd-icon name="add" size="26px" color="var(--color-text-inverse)" />
       </view>
     </template>
   </view>
@@ -282,21 +283,8 @@ onReachBottom(() => {
 /* Header */
 .page-header {
   position: relative;
-  padding: 40rpx 40rpx 32rpx;
-  padding-top: calc(env(safe-area-inset-top) + 40rpx);
-  overflow: hidden;
-}
-
-.header-bg-decor {
-  position: absolute;
-  top: -120rpx;
-  right: -80rpx;
-  width: 320rpx;
-  height: 320rpx;
-  background: var(--color-primary);
-  border-radius: 50%;
-  opacity: 0.06;
-  filter: blur(80rpx);
+  padding: 24rpx 40rpx 16rpx;
+  background: var(--color-bg-card);
 }
 
 .header-top-row {
@@ -316,11 +304,10 @@ onReachBottom(() => {
   display: flex;
   align-items: center;
   gap: 6rpx;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1.5rpx solid rgba(47, 107, 255, 0.25);
+  background: var(--color-primary-soft);
+  border: 1rpx solid var(--color-primary-soft);
   padding: 10rpx 20rpx;
   border-radius: 32rpx;
-  box-shadow: 0 4rpx 16rpx rgba(47, 107, 255, 0.12);
 }
 
 .pill-dot {
@@ -330,12 +317,12 @@ onReachBottom(() => {
 .pill-name {
   font-size: 26rpx;
   font-weight: 600;
-  color: #2f6bff;
+  color: var(--color-primary);
 }
 
 .pill-arrow {
   font-size: 22rpx;
-  color: #2f6bff;
+  color: var(--color-primary);
   margin-left: 2rpx;
 }
 
@@ -343,10 +330,10 @@ onReachBottom(() => {
   font-size: 20rpx;
   padding: 4rpx 12rpx;
   border-radius: 8rpx;
-  background: #f0f5ff;
-  color: #2f6bff;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
   font-weight: 500;
-  border: 1rpx solid rgba(47, 107, 255, 0.2);
+  border: 1rpx solid var(--color-primary-soft);
 }
 
 .page-title {
@@ -366,6 +353,8 @@ onReachBottom(() => {
 /* Tabs */
 .tabs-wrapper {
   padding: 0 40rpx 24rpx;
+  background: var(--color-bg-card);
+  border-bottom: 1rpx solid var(--color-divider);
 }
 
 .tabs-scroll {
@@ -381,17 +370,16 @@ onReachBottom(() => {
   border-radius: 40rpx;
   font-size: 26rpx;
   font-weight: 600;
-  color: var(--color-text-muted);
-  background: var(--color-bg-card);
+  color: var(--color-text-secondary);
+  background: var(--color-bg-subtle);
   white-space: nowrap;
   border: 2rpx solid transparent;
 }
 
 .tab-item.active {
-  color: #fff;
-  background: var(--gradient-primary);
-  border-color: var(--color-primary);
-  box-shadow: 0 4rpx 24rpx rgba(16, 185, 129, 0.3);
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-soft);
 }
 
 /* List */
@@ -438,22 +426,22 @@ onReachBottom(() => {
 }
 
 .match-tag.tag-success {
-  background: rgba(16, 185, 129, 0.12);
+  background: var(--color-success-soft);
   color: var(--color-success);
 }
 
 .match-tag.tag-warning {
-  background: rgba(245, 158, 11, 0.12);
-  color: var(--color-warning);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
 }
 
 .match-tag.tag-danger {
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--color-danger-soft);
   color: var(--color-danger);
 }
 
 .match-tag.tag-default {
-  background: var(--color-bg-input);
+  background: var(--color-bg-subtle);
   color: var(--color-text-muted);
 }
 
@@ -525,7 +513,7 @@ onReachBottom(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 40rpx rgba(16, 185, 129, 0.4);
+  box-shadow: var(--shadow-primary);
   z-index: 100;
   animation: pulse-glow 3s infinite;
 }
@@ -584,13 +572,13 @@ onReachBottom(() => {
 }
 
 .stats-status-badge.recorded {
-  background: rgba(16, 185, 129, 0.12);
+  background: var(--color-primary-soft);
   color: var(--color-primary);
   border-color: var(--color-primary);
 }
 
 .stats-status-badge.pending {
-  background: rgba(245, 158, 11, 0.12);
+  background: var(--color-accent-soft);
   color: var(--color-accent);
   border-color: var(--color-accent);
 }
