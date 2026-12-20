@@ -8,19 +8,19 @@
   "pages": [
     {
       "path": "pages/home/index",
-      "style": { "navigationBarTitleText": "TeamUp", "enablePullDownRefresh": false }
+      "style": { "navigationBarTitleText": "TeamUp", "navigationStyle": "custom", "navigationBarTextStyle": "white", "enablePullDownRefresh": false }
     },
     {
       "path": "pages/match/list",
-      "style": { "navigationBarTitleText": "比赛", "enablePullDownRefresh": true, "backgroundTextStyle": "dark" }
+      "style": { "navigationBarTitleText": "比赛", "navigationStyle": "custom", "enablePullDownRefresh": true, "backgroundTextStyle": "dark" }
     },
     {
       "path": "pages/stats/leaderboard",
-      "style": { "navigationBarTitleText": "数据" }
+      "style": { "navigationBarTitleText": "数据", "navigationStyle": "custom" }
     },
     {
       "path": "pages/profile/index",
-      "style": { "navigationBarTitleText": "我的" }
+      "style": { "navigationBarTitleText": "我的", "navigationStyle": "custom", "navigationBarTextStyle": "white" }
     },
     {
       "path": "pages/match/detail",
@@ -59,8 +59,8 @@
   ],
   "tabBar": {
     "color": "#64748B",
-    "selectedColor": "#10B981",
-    "backgroundColor": "#16213E",
+    "selectedColor": "#16A34A",
+    "backgroundColor": "#FFFFFF",
     "borderStyle": "black",
     "list": [
       { "pagePath": "pages/home/index", "text": "首页" },
@@ -70,10 +70,10 @@
     ]
   },
   "globalStyle": {
-    "navigationBarTextStyle": "white",
+    "navigationBarTextStyle": "black",
     "navigationBarTitleText": "TeamUp",
-    "navigationBarBackgroundColor": "#16213E",
-    "backgroundColor": "#1A1A2E",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#F4F6F9",
     "backgroundTextStyle": "dark"
   }
 }
