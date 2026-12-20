@@ -257,7 +257,7 @@ flowchart TD
 
 ---
 
-#### - [ ] Task 2.4: 改造登录与入队页（`login/index.vue`）全量去暗色硬编码
+#### - [x] Task 2.4: 改造登录与入队页（`login/index.vue`）全量去暗色硬编码
 - **依赖**：Task 1.2
 - **预估规模**：M（1 个高密度文件，56 处硬编码）
 - **涉及文件**：
@@ -269,8 +269,8 @@ flowchart TD
      - 输入框统一采用 `var(--color-bg-input)`（聚焦态切 `var(--color-bg-card)` + `var(--color-primary)` 边框）；主提交按钮统一采用 `var(--gradient-primary)` + `var(--shadow-primary)` + `var(--color-text-inverse)`。
   3. **三视图全覆盖**：核对「新队员快捷入队」「关联已有账号」「待审核锁定态（`pending`）」三个状态视图的文案、提示卡片、切换 Tab 与按钮，确保无任何白字配白底或灰字不可读。
 - **验收标准**：
-  - [ ] `login/index.vue` 硬编码暗色与旧蓝色投影（`47, 107, 255`）全部清零。
-  - [ ] 三个业务视图（快捷入队 / 关联账号 / pending 锁定态）表单与按钮层次清晰，交互逻辑零改动。
+  - [x] `login/index.vue` 硬编码暗色与旧蓝色投影（`47, 107, 255`）全部清零。
+  - [x] 三个业务视图（快捷入队 / 关联账号 / pending 锁定态）表单与按钮层次清晰，交互逻辑零改动。
 - **验证命令**：
   ```bash
   grep -niE "(#1a1a2e|#16213e|#0f3460|#232946|47,\s*107,\s*255|rgba\(255,\s*255,\s*255,\s*0\.0)" client-mp/src/pages/login/index.vue || echo "CLEAN"
@@ -280,8 +280,8 @@ flowchart TD
   ```
 
 #### Checkpoint 2（Phase 2 可运行里程碑）
-- [ ] Task 2.1 ~ 2.4 均已独立提交。
-- [ ] `npm --prefix client-mp run type-check`、`npm --prefix client-mp run test`、`npm --prefix client-mp run build:mp-weixin` 全绿。
+- [x] Task 2.1 ~ 2.4 均已独立提交。
+- [x] `npm --prefix client-mp run type-check`、`npm --prefix client-mp run test`、`npm --prefix client-mp run build:mp-weixin` 全绿。
 - [ ] 微信开发者工具走查：登录页三视图 + 4 个 Tab 页核心主链路视觉定型，绿茵头图（白胶囊）与纯白内页（黑胶囊）无断层。
 
 ---

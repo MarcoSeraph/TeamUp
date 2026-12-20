@@ -290,7 +290,7 @@ async function refreshStatus() {
         <text class="retry-emoji">⚠️</text>
         <text class="card-title">登录未完成</text>
         <text class="card-desc">未能获取微信授权状态，请检查网络后重试</text>
-        <wd-button block type="primary" custom-class="submit-btn" @click="retrySilentLogin">
+        <wd-button block type="primary" class="gradient-btn" custom-class="submit-btn" @click="retrySilentLogin">
           重试微信登录
         </wd-button>
       </view>
@@ -370,7 +370,7 @@ async function refreshStatus() {
             </view>
 
             <!-- 提交按钮 -->
-            <wd-button block type="primary" size="large" custom-class="submit-btn" @click="submitCreate">
+            <wd-button block type="primary" size="large" class="gradient-btn" custom-class="submit-btn" @click="submitCreate">
               申请加入球队
             </wd-button>
 
@@ -406,7 +406,7 @@ async function refreshStatus() {
               />
             </view>
 
-            <wd-button block type="primary" size="large" custom-class="submit-btn" @click="submitBind">
+            <wd-button block type="primary" size="large" class="gradient-btn" custom-class="submit-btn" @click="submitBind">
               立即绑定并登录
             </wd-button>
           </view>
@@ -471,6 +471,7 @@ async function refreshStatus() {
           block
           type="primary"
           size="large"
+          class="gradient-btn"
           custom-class="pending-refresh-btn"
           :loading="refreshing"
           @click="refreshStatus"
@@ -488,7 +489,7 @@ async function refreshStatus() {
   min-height: 100vh;
   padding: 40rpx 40rpx calc(48rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
-  background: linear-gradient(180deg, #edf3ff 0%, #f4f6fa 38%, #f8fafd 100%);
+  background: var(--color-bg);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -504,7 +505,7 @@ async function refreshStatus() {
 }
 
 .hint {
-  color: #8a94a6;
+  color: var(--color-text-muted);
   font-size: 28rpx;
 }
 
@@ -513,18 +514,22 @@ async function refreshStatus() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 44rpx;
+  margin-bottom: 36rpx;
+  padding: 44rpx 32rpx;
+  border-radius: var(--radius-lg);
+  background: var(--gradient-hero);
+  box-shadow: var(--shadow-primary);
 }
 
 .brand-badge {
   width: 108rpx;
   height: 108rpx;
   border-radius: 32rpx;
-  background: linear-gradient(135deg, #3d7eff 0%, #1e56e0 100%);
+  background: var(--color-bg-card);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 12rpx 32rpx rgba(47, 107, 255, 0.28);
+  box-shadow: var(--shadow-card);
   margin-bottom: 20rpx;
 }
 
@@ -536,23 +541,24 @@ async function refreshStatus() {
 .brand-title {
   font-size: 48rpx;
   font-weight: 800;
-  color: #1a202c;
+  color: var(--color-text-inverse);
   letter-spacing: 1rpx;
 }
 
 .brand-sub {
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #8a94a6;
+  color: var(--color-text-inverse-secondary);
   letter-spacing: 0.5rpx;
 }
 
 /* 卡片 */
 .card {
-  background: #ffffff;
-  border-radius: 28rpx;
+  background: var(--color-bg-card);
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-lg);
   padding: 44rpx 36rpx;
-  box-shadow: 0 12rpx 40rpx rgba(31, 36, 48, 0.05);
+  box-shadow: var(--shadow-card);
 }
 
 .card-header {
@@ -564,14 +570,14 @@ async function refreshStatus() {
   display: block;
   font-size: 36rpx;
   font-weight: 700;
-  color: #1f2430;
+  color: var(--color-text);
 }
 
 .card-desc {
   display: block;
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #8a94a6;
+  color: var(--color-text-secondary);
 }
 
 /* 视图平滑过渡 */
@@ -610,9 +616,9 @@ async function refreshStatus() {
   padding: 0;
   margin: 0;
   border-radius: 50%;
-  background: #f0f4ff;
-  border: 4rpx solid #ffffff;
-  box-shadow: 0 6rpx 24rpx rgba(47, 107, 255, 0.14);
+  background: var(--color-bg-input);
+  border: 4rpx solid var(--color-bg-card);
+  box-shadow: var(--shadow-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -636,12 +642,12 @@ async function refreshStatus() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #eef3ff;
+  background: var(--color-bg-elevated);
 }
 
 .avatar-default-icon {
   font-size: 64rpx;
-  color: #8fa7df;
+  color: var(--color-text-muted);
 }
 
 .avatar-badge {
@@ -651,9 +657,9 @@ async function refreshStatus() {
   width: 46rpx;
   height: 46rpx;
   border-radius: 50%;
-  background: #2f6bff;
-  border: 3rpx solid #ffffff;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.16);
+  background: var(--gradient-primary);
+  border: 3rpx solid var(--color-bg-card);
+  box-shadow: var(--shadow-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -667,7 +673,7 @@ async function refreshStatus() {
 .avatar-tip {
   margin-top: 14rpx;
   font-size: 22rpx;
-  color: #2f6bff;
+  color: var(--color-primary);
   font-weight: 500;
 }
 
@@ -680,7 +686,7 @@ async function refreshStatus() {
   display: block;
   font-size: 24rpx;
   font-weight: 600;
-  color: #4a5568;
+  color: var(--color-text-secondary);
   margin-bottom: 12rpx;
   padding-left: 4rpx;
 }
@@ -690,29 +696,34 @@ async function refreshStatus() {
   margin-top: 10rpx;
   padding-left: 4rpx;
   font-size: 22rpx;
-  color: #a0aec0;
+  color: var(--color-text-muted);
 }
 
 .input-container {
   height: 88rpx;
   padding: 0 24rpx;
-  background: #f6f8fb;
+  background: var(--color-bg-input);
   border-radius: 16rpx;
-  border: 1rpx solid #e2e8f0;
+  border: 1rpx solid var(--color-border);
   display: flex;
   align-items: center;
   box-sizing: border-box;
+}
+
+.input-container:focus-within {
+  background: var(--color-bg-card);
+  border-color: var(--color-primary);
 }
 
 .nickname-input {
   width: 100%;
   height: 100%;
   font-size: 28rpx;
-  color: #1f2430;
+  color: var(--color-text);
 }
 
 .input-placeholder {
-  color: #a0aec0;
+  color: var(--color-text-muted);
   font-size: 26rpx;
 }
 
@@ -730,13 +741,13 @@ async function refreshStatus() {
 .branch-name {
   flex: 1;
   font-size: 28rpx;
-  color: #1f2430;
+  color: var(--color-text);
   font-weight: 500;
 }
 
 .branch-arrow {
   font-size: 28rpx;
-  color: #a0aec0;
+  color: var(--color-text-muted);
 }
 
 .field-input {
@@ -745,10 +756,9 @@ async function refreshStatus() {
 
 :deep(.submit-btn) {
   margin-top: 8rpx;
-  border-radius: 16rpx !important;
-  font-size: 30rpx !important;
-  font-weight: 600 !important;
-  box-shadow: 0 6rpx 20rpx rgba(47, 107, 255, 0.25) !important;
+  border-radius: var(--radius-sm);
+  font-size: 30rpx;
+  font-weight: 600;
 }
 
 /* 审核提示条 */
@@ -758,9 +768,9 @@ async function refreshStatus() {
   gap: 10rpx;
   margin-top: 24rpx;
   padding: 16rpx 20rpx;
-  background: #f0f5ff;
+  background: var(--color-info-soft);
   border-radius: 12rpx;
-  border-left: 6rpx solid #2f6bff;
+  border-left: 6rpx solid var(--color-info);
 }
 
 .notice-icon {
@@ -769,7 +779,7 @@ async function refreshStatus() {
 
 .notice-text {
   font-size: 22rpx;
-  color: #4b6cb7;
+  color: var(--color-text-secondary);
   line-height: 1.4;
 }
 
@@ -784,11 +794,11 @@ async function refreshStatus() {
 }
 
 .footer-hint {
-  color: #8a94a6;
+  color: var(--color-text-secondary);
 }
 
 .footer-link {
-  color: #2f6bff;
+  color: var(--color-primary);
   font-weight: 600;
   padding: 8rpx 12rpx;
 }
@@ -837,7 +847,7 @@ async function refreshStatus() {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: rgba(47, 107, 255, 0.22);
+  background: var(--color-primary-soft);
   animation: haloBreath 2.2s ease-out infinite;
 }
 
@@ -856,8 +866,8 @@ async function refreshStatus() {
   position: absolute;
   inset: 11rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #3d7eff 0%, #1e56e0 100%);
-  box-shadow: 0 8rpx 22rpx rgba(47, 107, 255, 0.32);
+  background: var(--gradient-primary);
+  box-shadow: var(--shadow-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -875,8 +885,8 @@ async function refreshStatus() {
   margin-bottom: 16rpx;
   font-size: 22rpx;
   font-weight: 600;
-  color: #2f6bff;
-  background: #f0f5ff;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
   border-radius: 999rpx;
 }
 
@@ -885,7 +895,7 @@ async function refreshStatus() {
   flex: 0 0 auto;
   font-size: 36rpx;
   font-weight: 800;
-  color: #1f2430;
+  color: var(--color-text);
   letter-spacing: 1rpx;
   white-space: nowrap;
   line-height: 1.3;
@@ -900,7 +910,7 @@ async function refreshStatus() {
   margin: 18rpx auto 0;
   max-width: 520rpx;
   font-size: 25rpx;
-  color: #8a94a6;
+  color: var(--color-text-secondary);
   line-height: 1.6;
 }
 
@@ -931,19 +941,19 @@ async function refreshStatus() {
 }
 
 .step-done .step-dot {
-  background: #2f6bff;
+  background: var(--color-primary);
 }
 
 .step-check {
-  color: #ffffff;
+  color: var(--color-text-inverse);
   font-size: 22rpx;
   font-weight: 700;
   line-height: 1;
 }
 
 .step-dot-pulse {
-  background: #ffffff;
-  border: 5rpx solid #2f6bff;
+  background: var(--color-bg-card);
+  border: 5rpx solid var(--color-primary);
   position: relative;
 }
 
@@ -952,23 +962,23 @@ async function refreshStatus() {
   position: absolute;
   inset: -5rpx;
   border-radius: 50%;
-  border: 3rpx solid rgba(47, 107, 255, 0.45);
+  border: 3rpx solid var(--color-primary-soft);
   animation: haloBreath 1.6s ease-out infinite;
 }
 
 .step-dot-todo {
-  background: #eef1f6;
-  border: 3rpx dashed #c3ccda;
+  background: var(--color-bg-subtle);
+  border: 3rpx dashed var(--color-border);
 }
 
 .step-label {
   font-size: 22rpx;
-  color: #a0aec0;
+  color: var(--color-text-muted);
   white-space: nowrap;
 }
 
 .step-label-active {
-  color: #2f6bff;
+  color: var(--color-primary);
   font-weight: 600;
 }
 
@@ -977,12 +987,12 @@ async function refreshStatus() {
   max-width: 72rpx;
   height: 4rpx;
   border-radius: 4rpx;
-  background: #e2e8f0;
+  background: var(--color-border);
   margin-top: 18rpx;
 }
 
 .step-line-active {
-  background: linear-gradient(90deg, #2f6bff 0%, #7ba4ff 100%);
+  background: var(--gradient-primary);
 }
 
 /* 联系提示 */
@@ -993,9 +1003,9 @@ async function refreshStatus() {
   text-align: left;
   padding: 16rpx 20rpx;
   margin-bottom: 32rpx;
-  background: #f0f5ff;
+  background: var(--color-primary-soft);
   border-radius: 12rpx;
-  border-left: 6rpx solid #2f6bff;
+  border-left: 6rpx solid var(--color-primary);
 }
 
 .tip-icon {
@@ -1004,23 +1014,22 @@ async function refreshStatus() {
 
 .tip-text {
   font-size: 22rpx;
-  color: #4b6cb7;
+  color: var(--color-text-secondary);
   line-height: 1.4;
 }
 
 /* 操作区 */
 :deep(.pending-refresh-btn) {
-  border-radius: 16rpx !important;
-  font-size: 30rpx !important;
-  font-weight: 600 !important;
-  box-shadow: 0 6rpx 20rpx rgba(47, 107, 255, 0.25) !important;
+  border-radius: var(--radius-sm);
+  font-size: 30rpx;
+  font-weight: 600;
 }
 
 .pending-switch {
   display: inline-block;
   margin-top: 24rpx;
   font-size: 25rpx;
-  color: #8a94a6;
+  color: var(--color-primary);
   padding: 8rpx 16rpx;
 }
 
