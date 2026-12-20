@@ -372,7 +372,7 @@ flowchart TD
 
 ---
 
-#### - [ ] Task 3.4: 改造战术板编辑页（`pagesTactical/lineup/board.vue`）
+#### - [x] Task 3.4: 改造战术板编辑页（`pagesTactical/lineup/board.vue`）
 - **依赖**：Task 3.3
 - **预估规模**：S（1 个文件，21 处硬编码）
 - **涉及文件**：
@@ -382,8 +382,8 @@ flowchart TD
   2. 顶部工具栏、阵型控制条、替补区与底部固定操作栏切换为浅灰画布 + 纯白面板 + `var(--color-border)` 描边。
   3. 清理不必要的 `!important` 按钮覆写，确保主保存按钮使用 `var(--gradient-primary)` + `var(--shadow-primary)`，次级操作按钮使用 `var(--color-bg-subtle)` + `var(--color-text)`，`wd-action-sheet` 自动呈现浅色样式。
 - **验收标准**：
-  - [ ] `board.vue` 无 `#1A1A2E`、`#16213E`、`rgba(255, 255, 255, 0.0x)` 残留。
-  - [ ] 战术板完整排阵流程（选阵型、选人上场、保存/切换阵容）在浅色外壳下清晰协调。
+  - [x] `board.vue` 无 `#1A1A2E`、`#16213E`、`rgba(255, 255, 255, 0.0x)` 残留。
+  - [x] 战术板完整排阵流程（选阵型、选人上场、保存/切换阵容）在浅色外壳下清晰协调。
 - **验证命令**：
   ```bash
   grep -niE "(#1a1a2e|#16213e|#0f3460|#232946|rgba\(255,\s*255,\s*255,\s*0\.0)" client-mp/src/pagesTactical/lineup/board.vue || echo "CLEAN"
@@ -393,8 +393,8 @@ flowchart TD
   ```
 
 #### Checkpoint 3（Phase 3 可运行里程碑）
-- [ ] Task 3.1 ~ 3.4 均已独立提交。
-- [ ] `npm --prefix client-mp run type-check`、`npm --prefix client-mp run test`、`npm --prefix client-mp run build:mp-weixin` 全绿。
+- [x] Task 3.1 ~ 3.4 均已独立提交。
+- [x] `npm --prefix client-mp run type-check`、`npm --prefix client-mp run test`、`npm --prefix client-mp run build:mp-weixin` 全绿。
 - [ ] 主包所有页面与 `pagesTactical` 分包在微信开发者工具中走查无暗色残留，草皮画布与浅色外壳协调。
 
 ---

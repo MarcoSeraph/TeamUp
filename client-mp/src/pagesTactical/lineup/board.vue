@@ -61,8 +61,8 @@ const statusBadge = computed(() => {
 })
 
 const playerActions = [
-  { name: '移除球员', color: '#EF4444' },
-  { name: '取消', color: '#94A3B8' },
+  { name: '移除球员', color: 'var(--color-danger)' },
+  { name: '取消', color: 'var(--color-text-muted)' },
 ]
 
 // ---- PitchBoard 绑定 ----
@@ -269,14 +269,21 @@ onMounted(async () => {
           custom-class="bottom-bar__btn"
           size="large"
           plain
+          :custom-style="{
+            flex: '1',
+            background: 'var(--color-bg-subtle)',
+            border: '1px solid var(--color-border)',
+            color: 'var(--color-text)',
+          }"
           :loading="saving"
           @click="onSaveDraft"
         >
           保存草稿
         </wd-button>
         <wd-button
-          custom-class="bottom-bar__btn bottom-bar__btn--primary gradient-btn"
+          custom-class="bottom-bar__btn gradient-btn"
           size="large"
+          :custom-style="{ flex: '1' }"
           :loading="publishing"
           @click="onPublish"
         >
@@ -325,7 +332,7 @@ onMounted(async () => {
 <style scoped>
 .tactical-board-page {
   min-height: 100vh;
-  background: var(--color-bg, #1A1A2E);
+  background: var(--color-bg);
   padding-bottom: 160rpx;
 }
 
@@ -338,13 +345,13 @@ onMounted(async () => {
 
 .status-bar__creator {
   font-size: 12px;
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted);
 }
 
 .status-unsaved-text {
   font-size: 12px;
   font-weight: 500;
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted);
 }
 
 .status-tag {
@@ -355,12 +362,12 @@ onMounted(async () => {
 }
 
 .tag-success {
-  background: rgba(16, 185, 129, 0.12);
+  background: var(--color-success-soft);
   color: var(--color-success);
 }
 
 .tag-warning {
-  background: rgba(245, 158, 11, 0.12);
+  background: var(--color-warning-soft);
   color: var(--color-warning);
 }
 
@@ -375,9 +382,9 @@ onMounted(async () => {
   flex: 1;
   padding: 8px 0;
   border-radius: 10px;
-  border: 1.5px solid var(--color-border, rgba(255, 255, 255, 0.08));
-  background: transparent;
-  color: var(--color-text-muted, #64748B);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-bg-card);
+  color: var(--color-text-secondary);
   font-size: 13px;
   font-weight: 600;
   text-align: center;
@@ -388,21 +395,21 @@ onMounted(async () => {
 }
 
 .set-tab--active {
-  border-color: var(--color-primary, #10B981);
-  background: rgba(16, 185, 129, 0.1);
-  color: var(--color-primary, #10B981);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
 }
 
-.set-tab--filled {
-  border-color: rgba(255, 255, 255, 0.15);
-  color: var(--color-text-secondary, #94A3B8);
+.set-tab--filled:not(.set-tab--active) {
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 .set-tab__dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--color-accent, #F59E0B);
+  background: var(--color-accent);
 }
 
 .editor-controls {
@@ -424,7 +431,12 @@ onMounted(async () => {
 }
 
 .notes-section {
-  padding: 12px 16px;
+  margin: 12px 16px;
+  padding: 12px;
+  background: var(--color-bg-card);
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
 }
 
 .notes-field {
@@ -435,14 +447,11 @@ onMounted(async () => {
 
 .notes-label {
   font-size: 24rpx;
-  color: var(--color-text-secondary, #94A3B8);
+  color: var(--color-text-secondary);
 }
 
 .notes-section__readonly {
-  padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: var(--radius-md, 12px);
-  color: var(--color-text-secondary, #94A3B8);
+  color: var(--color-text-secondary);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -455,7 +464,9 @@ onMounted(async () => {
   right: 0;
   padding: 12px 16px;
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, var(--color-bg, #1A1A2E) 30%);
+  background: var(--color-bg-card);
+  border-top: 1rpx solid var(--color-border);
+  box-shadow: var(--shadow-card);
   display: flex;
   gap: 12px;
   z-index: 100;
@@ -470,7 +481,7 @@ onMounted(async () => {
   font-size: 14px;
   font-weight: 600;
   color: var(--color-success);
-  background: rgba(16, 185, 129, 0.12);
+  background: var(--color-primary-soft);
   padding: 8px 24rpx;
   border-radius: 24rpx;
 }
@@ -481,16 +492,6 @@ onMounted(async () => {
   display: flex;
   justify-content: center;
   padding-top: 240rpx;
-}
-
-.bottom-bar__btn {
-  flex: 1;
-
-  &.bottom-bar__btn--primary {
-    background: var(--gradient-primary) !important;
-    border: none !important;
-    color: #fff !important;
-  }
 }
 
 .notes-textarea {
