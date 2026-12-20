@@ -148,7 +148,7 @@ flowchart TD
 
 ---
 
-#### - [ ] Task 1.3: 改造 `CustomNavbar.vue` 支持 `light` / `hero` 双变体
+#### - [x] Task 1.3: 改造 `CustomNavbar.vue` 支持 `light` / `hero` 双变体
 - **依赖**：Task 1.2
 - **预估规模**：XS（1 个文件）
 - **涉及文件**：
@@ -161,9 +161,9 @@ flowchart TD
      - `hero`：与绿茵头图无缝衔接的背景（`background: var(--gradient-hero)` 或透明融入头图，需与 Task 2.1 中 `home/index` / `profile/index` 顶部衔接无色差，且无底部边线）、标题色 `var(--color-text-inverse)`。
   4. 彻底移除硬编码 `#16213e`、`rgba(255, 255, 255, 0.06)` 与硬编码 `#ffffff`（改用 `var(--color-text-inverse)`）。
 - **验收标准**：
-  - [ ] `CustomNavbar` 未传 `variant` 时默认渲染 `light` 变体，既有 4 个调用方零破坏性变更。
-  - [ ] `CustomNavbar.vue` 无 `#16213e` 及 `rgba(255, 255, 255, 0.06)` 残留。
-  - [ ] `vue-tsc` 类型检查通过。
+  - [x] `CustomNavbar` 未传 `variant` 时默认渲染 `light` 变体，既有 4 个调用方零破坏性变更。
+  - [x] `CustomNavbar.vue` 无 `#16213e` 及 `rgba(255, 255, 255, 0.06)` 残留。
+  - [x] `vue-tsc` 类型检查通过。
 - **验证命令**：
   ```bash
   grep -niE "(#16213e|rgba\(255,\s*255,\s*255,\s*0\.0)" client-mp/src/components/CustomNavbar.vue || echo "CLEAN"
@@ -173,8 +173,8 @@ flowchart TD
   ```
 
 #### Checkpoint 1（Phase 1 可运行里程碑）
-- [ ] Task 1.1 ~ 1.3 均已独立提交。
-- [ ] `npm --prefix client-mp run type-check`、`npm --prefix client-mp run test`、`npm --prefix client-mp run build:mp-weixin` 全绿。
+- [x] Task 1.1 ~ 1.3 均已独立提交。
+- [x] `npm --prefix client-mp run type-check`、`npm --prefix client-mp run test`、`npm --prefix client-mp run build:mp-weixin` 全绿。
 - [ ] 微信开发者工具预览：原生导航栏、TabBar、全局浅灰底色及 `.glass-card` 已切至浅色基座。
 
 ---
