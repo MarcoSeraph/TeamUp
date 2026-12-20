@@ -92,7 +92,7 @@ onLoad((options) => {
       </view>
 
       <!-- Notes -->
-      <view v-if="lineup.notes" class="notes-section">
+      <view v-if="lineup.notes" class="notes-section glass-card">
         <text class="notes-title">📝 战术备注</text>
         <text class="notes-content">{{ lineup.notes }}</text>
       </view>
@@ -109,7 +109,7 @@ onLoad((options) => {
 <style scoped>
 .lineup-view-page {
   min-height: 100vh;
-  background: var(--color-bg, #1A1A2E);
+  background: var(--color-bg);
   padding-bottom: 80rpx;
 }
 
@@ -124,23 +124,23 @@ onLoad((options) => {
   flex: 1;
   padding: 16rpx 0;
   border-radius: 20rpx;
-  border: 3rpx solid var(--color-border, rgba(255, 255, 255, 0.08));
-  background: transparent;
-  color: var(--color-text-muted, #64748B);
+  border: 3rpx solid var(--color-border);
+  background: var(--color-bg-card);
+  color: var(--color-text-secondary);
   font-size: 26rpx;
   font-weight: 600;
   text-align: center;
 }
 
 .set-tab--active {
-  border-color: var(--color-primary, #10B981);
-  background: rgba(16, 185, 129, 0.1);
-  color: var(--color-primary, #10B981);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
 }
 
 .set-tab--filled:not(.set-tab--active) {
-  border-color: rgba(255, 255, 255, 0.15);
-  color: var(--color-text-secondary, #94A3B8);
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 .set-tab--disabled {
@@ -159,18 +159,18 @@ onLoad((options) => {
   font-weight: 600;
   padding: 8rpx 24rpx;
   border-radius: 16rpx;
-  background: rgba(16, 185, 129, 0.12);
-  color: var(--color-success);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
 }
 
 .info-bar__size {
   font-size: 26rpx;
-  color: var(--color-text-secondary, #94A3B8);
+  color: var(--color-text-secondary);
 }
 
 .info-bar__time {
   font-size: 24rpx;
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted);
   margin-left: auto;
 }
 
@@ -189,7 +189,7 @@ onLoad((options) => {
 .section-title {
   font-size: 32rpx;
   font-weight: 700;
-  color: var(--color-text, #E2E8F0);
+  color: var(--color-text);
 }
 
 .player-grid {
@@ -212,13 +212,13 @@ onLoad((options) => {
 .player-card__number {
   font-size: 40rpx;
   font-weight: 800;
-  color: var(--color-accent, #F59E0B);
+  color: var(--color-accent);
 }
 
 .player-card__name {
   font-size: 26rpx;
   font-weight: 600;
-  color: var(--color-text, #E2E8F0);
+  color: var(--color-text);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -227,11 +227,12 @@ onLoad((options) => {
 
 .player-card__label {
   font-size: 22rpx;
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted);
   text-transform: uppercase;
 }
 
 .notes-section {
+  margin: 0 32rpx 32rpx;
   padding: 32rpx;
   display: flex;
   flex-direction: column;
@@ -240,23 +241,20 @@ onLoad((options) => {
 .notes-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: var(--color-text, #E2E8F0);
+  color: var(--color-text);
   margin-bottom: 16rpx;
 }
 
 .notes-content {
   font-size: 28rpx;
-  color: var(--color-text-secondary, #94A3B8);
+  color: var(--color-text-secondary);
   line-height: 1.6;
-  background: rgba(255, 255, 255, 0.05);
-  padding: 24rpx;
-  border-radius: var(--radius-md, 24rpx);
 }
 
 .empty-state {
   text-align: center;
   padding: 160rpx 64rpx;
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted);
   display: flex;
   flex-direction: column;
   align-items: center;

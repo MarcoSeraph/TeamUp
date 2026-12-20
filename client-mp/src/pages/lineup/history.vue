@@ -66,13 +66,13 @@ onLoad((options) => {
 <style scoped>
 .lineup-history-page {
   min-height: 100vh;
-  background: var(--color-bg, #1A1A2E);
+  background: var(--color-bg);
 }
 
 .empty-state {
   text-align: center;
   padding: 160rpx 64rpx;
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -115,7 +115,7 @@ onLoad((options) => {
 .history-version {
   font-size: 28rpx;
   font-weight: 700;
-  color: var(--color-accent, #F59E0B);
+  color: var(--color-accent);
 }
 
 .tag {
@@ -126,18 +126,18 @@ onLoad((options) => {
 }
 
 .tag-primary {
-  background: rgba(16, 185, 129, 0.12);
+  background: var(--color-primary-soft);
   color: var(--color-primary);
 }
 
 .tag-success {
-  background: rgba(59, 130, 246, 0.12);
-  color: #3B82F6;
+  background: var(--color-info-soft);
+  color: var(--color-info);
 }
 
 .history-size {
   font-size: 24rpx;
-  color: var(--color-text-secondary, #94A3B8);
+  color: var(--color-text-secondary);
 }
 
 .history-card__meta {
@@ -146,7 +146,7 @@ onLoad((options) => {
   flex-direction: column;
   gap: 4rpx;
   font-size: 22rpx;
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted);
 }
 </style>
 

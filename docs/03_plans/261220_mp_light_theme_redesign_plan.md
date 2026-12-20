@@ -315,7 +315,7 @@ flowchart TD
 
 ---
 
-#### - [ ] Task 3.2: 改造历史阵容页（`lineup/history.vue`）与阵容查看页（`pagesTactical/lineup/view.vue`）
+#### - [x] Task 3.2: 改造历史阵容页（`lineup/history.vue`）与阵容查看页（`pagesTactical/lineup/view.vue`）
 - **依赖**：Task 1.2
 - **预估规模**：S（2 个文件，8 + 19 处硬编码）
 - **涉及文件**：
@@ -329,8 +329,8 @@ flowchart TD
      - 移除 `var(--color-bg, #1A1A2E)`、`rgba(255, 255, 255, 0.08)` 边框与 `rgba(255, 255, 255, 0.05)` 暗底区块。
      - 顶部场次信息条、阵型标题、替补/球员列表 `.player-card.glass-card` 全面切为浅灰画布 + 纯白卡片。
 - **验收标准**：
-  - [ ] 两文件无 `#1A1A2E`、`#16213E`、`rgba(255, 255, 255, 0.0x)` 残留。
-  - [ ] 阵容只读查看页与历史列表页在浅色下信息层级清晰。
+  - [x] 两文件无 `#1A1A2E`、`#16213E`、`rgba(255, 255, 255, 0.0x)` 残留。
+  - [x] 阵容只读查看页与历史列表页在浅色下信息层级清晰。
 - **验证命令**：
   ```bash
   grep -niE "(#1a1a2e|#16213e|#0f3460|#232946|rgba\(255,\s*255,\s*255,\s*0\.0)" client-mp/src/pages/lineup/history.vue client-mp/src/pagesTactical/lineup/view.vue || echo "CLEAN"
