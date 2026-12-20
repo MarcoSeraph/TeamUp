@@ -99,7 +99,7 @@ function selectFormation(name: string) {
   text-align: center;
   font-size: 16px;
   font-weight: 600;
-  color: var(--color-text, #E2E8F0);
+  color: var(--color-text);
   margin-bottom: 16px;
   display: block;
 }
@@ -125,16 +125,16 @@ function selectFormation(name: string) {
   align-items: center;
   gap: 6px;
   padding: 12px 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-md, 12px);
-  color: var(--color-text-secondary, #94A3B8);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
 }
 
 .formation-btn--active {
-  background: rgba(16, 185, 129, 0.15);
-  border-color: var(--color-primary, #10B981);
-  color: var(--color-primary, #10B981);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .formation-btn:active {
@@ -159,15 +159,15 @@ function selectFormation(name: string) {
 }
 
 .dot--def {
-  background: #3B82F6;
+  background: var(--color-info);
 }
 
 .dot--mid {
-  background: #10B981;
+  background: var(--color-primary);
 }
 
 .dot--fwd {
-  background: #EF4444;
+  background: var(--color-danger);
 }
 
 .dot-spacer {
@@ -177,7 +177,7 @@ function selectFormation(name: string) {
 
 <style lang="scss">
 .formation-popup {
-  background: var(--color-bg-card, #16213E);
+  background: var(--color-bg-card);
   border-top-left-radius: var(--radius-xl);
   border-top-right-radius: var(--radius-xl);
   max-height: 75vh;

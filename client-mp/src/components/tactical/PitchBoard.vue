@@ -60,6 +60,27 @@ let touchStartPos: { x: number; y: number } | null = null
 const NODE_R = 11 // 节点半径（viewBox 单位，对应 H5 40px 圆）
 const SLOT_R = 10
 
+// Canvas 2D 无法解析 CSS 变量，绘图色统一收拢为具名常量（白名单）
+const PITCH_COLORS = {
+  turf: '#1E8E3E',
+  stripeLight: 'rgba(255,255,255,0.06)',
+  stripeDark: 'rgba(0,0,0,0.04)',
+  line: 'rgba(255,255,255,0.72)',
+  slotStroke: 'rgba(255,255,255,0.55)',
+  slotText: 'rgba(255,255,255,0.78)',
+  draggableRing: 'rgba(255,255,255,0.72)',
+  number: '#FFFFFF',
+  namePlate: 'rgba(15,23,42,0.6)',
+  nameText: '#FFFFFF',
+  playerGradients: {
+    gk: ['#F59E0B', '#D97706'],
+    def: ['#3B82F6', '#2563EB'],
+    mid: ['#10B981', '#059669'],
+    fwd: ['#EF4444', '#DC2626'],
+    default: ['#64748B', '#475569'],
+  } as Record<string, [string, string]>,
+}
+
 // ---- 生命周期 ----
 
 onMounted(async () => {
@@ -104,16 +125,16 @@ function draw() {
   c.clearRect(0, 0, canvasWidth, canvasHeight)
 
   // 草皮
-  c.fillStyle = '#2d5a27'
+  c.fillStyle = PITCH_COLORS.turf
   c.fillRect(0, 0, canvasWidth, canvasHeight)
 
   // 条纹（y=15+i*10 起，高 5，i=1..9）
   for (let i = 1; i <= 9; i++) {
-    c.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.04)'
+    c.fillStyle = i % 2 === 0 ? PITCH_COLORS.stripeLight : PITCH_COLORS.stripeDark
     c.fillRect(0, (15 + i * 10) * s, 100 * s, 5 * s)
   }
 
-  c.strokeStyle = 'rgba(255,255,255,0.6)'
+  c.strokeStyle = PITCH_COLORS.line
   c.lineWidth = 0.4 * s
   // 外边界
   c.strokeRect(2 * s, 15 * s, 96 * s, 100 * s)
@@ -121,22 +142,22 @@ function draw() {
   c.lineWidth = 0.3 * s
   line(c, 2, 65, 98, 65, s)
   // 中圈 + 中点
-  circleStroke(c, 50, 65, 8, s, 'rgba(255,255,255,0.5)')
+  circleStroke(c, 50, 65, 8, s, PITCH_COLORS.line)
   spot(c, 50, 65, s)
   // 对手端禁区/小禁区/点球点（上）
-  c.strokeStyle = 'rgba(255,255,255,0.4)'
+  c.strokeStyle = PITCH_COLORS.line
   c.strokeRect(30 * s, 15 * s, 40 * s, 16 * s)
-  c.strokeStyle = 'rgba(255,255,255,0.35)'
+  c.strokeStyle = PITCH_COLORS.line
   c.strokeRect(40 * s, 15 * s, 20 * s, 6 * s)
   spot(c, 50, 27, s)
   // 本方端（下）
-  c.strokeStyle = 'rgba(255,255,255,0.4)'
+  c.strokeStyle = PITCH_COLORS.line
   c.strokeRect(30 * s, 99 * s, 40 * s, 16 * s)
-  c.strokeStyle = 'rgba(255,255,255,0.35)'
+  c.strokeStyle = PITCH_COLORS.line
   c.strokeRect(40 * s, 109 * s, 20 * s, 6 * s)
   spot(c, 50, 103, s)
   // 球门
-  c.strokeStyle = 'rgba(255,255,255,0.5)'
+  c.strokeStyle = PITCH_COLORS.line
   c.lineWidth = 0.5 * s
   line(c, 44, 15, 56, 15, s)
   line(c, 44, 115, 56, 115, s)
@@ -148,13 +169,13 @@ function draw() {
       const cx = slot.posX * s
       const cy = (15 + slot.posY) * s
       c!.setLineDash([2 * s, 1.5 * s])
-      c!.strokeStyle = 'rgba(255,255,255,0.35)'
+      c!.strokeStyle = PITCH_COLORS.slotStroke
       c!.lineWidth = 0.4 * s
       c!.beginPath()
       c!.arc(cx, cy, SLOT_R * s, 0, Math.PI * 2)
       c!.stroke()
       c!.setLineDash([])
-      c!.fillStyle = 'rgba(255,255,255,0.55)'
+      c!.fillStyle = PITCH_COLORS.slotText
       c!.font = `600 ${4 * s}px sans-serif`
       c!.textAlign = 'center'
       c!.textBaseline = 'middle'
@@ -181,13 +202,7 @@ function drawPlayerNode(
 ) {
   const r = NODE_R * s * (dragging ? 1.15 : 1)
   const group = colorGroup(p.position_label)
-  const gradients: Record<string, [string, string]> = {
-    gk: ['#F59E0B', '#D97706'],
-    def: ['#3B82F6', '#2563EB'],
-    mid: ['#10B981', '#059669'],
-    fwd: ['#EF4444', '#DC2626'],
-    default: ['#64748B', '#475569'],
-  }
+  const gradients = PITCH_COLORS.playerGradients
   const [c1, c2] = gradients[group]
 
   const g = c.createLinearGradient(px - r, py - r, px + r, py + r)
@@ -199,13 +214,13 @@ function drawPlayerNode(
   c.fill()
 
   if (dragging) {
-    c.strokeStyle = 'rgba(255,255,255,0.4)'
+    c.strokeStyle = PITCH_COLORS.draggableRing
     c.lineWidth = 1 * s
     c.stroke()
   }
 
   // 号码 + 位置标签
-  c.fillStyle = '#fff'
+  c.fillStyle = PITCH_COLORS.number
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   if (p.position_label) {
@@ -226,10 +241,10 @@ function drawPlayerNode(
     const boxW = textW + 2 * s
     const boxH = 4.2 * s
     const boxY = py + r + 0.6 * s
-    c.fillStyle = 'rgba(0,0,0,0.5)'
+    c.fillStyle = PITCH_COLORS.namePlate
     roundRect(c, px - boxW / 2, boxY, boxW, boxH, 0.8 * s)
     c.fill()
-    c.fillStyle = '#E2E8F0'
+    c.fillStyle = PITCH_COLORS.nameText
     c.fillText(name, px, boxY + boxH / 2)
   }
 }
@@ -258,7 +273,7 @@ function circleStroke(c: CanvasRenderingContext2D, cx: number, cy: number, r: nu
 }
 
 function spot(c: CanvasRenderingContext2D, cx: number, cy: number, s: number) {
-  c.fillStyle = 'rgba(255,255,255,0.5)'
+  c.fillStyle = PITCH_COLORS.line
   c.beginPath()
   c.arc(cx * s, cy * s, 0.5 * s, 0, Math.PI * 2)
   c.fill()
@@ -426,7 +441,7 @@ function onTouchEnd(_e: any) {
   padding-bottom: 130%;
   border-radius: 32rpx;
   overflow: hidden;
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--shadow-elevated);
 }
 
 .pitch-canvas {

@@ -116,7 +116,7 @@ function cancelAddDialog() {
     </view>
 
     <!-- Add External Player Dialog -->
-    <wd-popup v-model="showAddDialog" position="center" custom-class="dark-center-popup">
+    <wd-popup v-model="showAddDialog" position="center" custom-class="center-popup">
       <view class="add-player-form">
         <text class="add-player-title">新增队外球员</text>
         <view class="custom-field">
@@ -161,7 +161,7 @@ function cancelAddDialog() {
 .player-drawer__empty {
   text-align: center;
   padding: 32px 16px;
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -181,7 +181,7 @@ function cancelAddDialog() {
   align-items: center;
   gap: 12px;
   padding: 12px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--color-divider);
 }
 
 .player-item--assigned {
@@ -207,8 +207,8 @@ function cancelAddDialog() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-primary, #10B981);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
   font-weight: 600;
   font-size: 14px;
   box-sizing: border-box;
@@ -224,22 +224,22 @@ function cancelAddDialog() {
 .player-item__name {
   font-size: 15px;
   font-weight: 500;
-  color: var(--color-text, #E2E8F0);
+  color: var(--color-text);
 }
 
 .player-item__name.text-muted {
-  color: var(--color-text-muted, #64748B);
+  color: var(--color-text-muted);
 }
 
 .player-item__position {
   font-size: 12px;
-  color: var(--color-text-secondary, #94A3B8);
+  color: var(--color-text-secondary);
 }
 
 .player-item__number {
   font-size: 16px;
   font-weight: 700;
-  color: var(--color-accent, #F59E0B);
+  color: var(--color-accent);
   min-width: 24px;
   text-align: center;
 }
@@ -249,20 +249,20 @@ function cancelAddDialog() {
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 12rpx;
-  background: rgba(16, 185, 129, 0.12);
+  background: var(--color-primary-soft);
   color: var(--color-success);
 }
 </style>
 
 <style lang="scss">
 .player-drawer-popup {
-  background: var(--color-bg-card, #16213E);
+  background: var(--color-bg-card);
   border-top-left-radius: var(--radius-xl);
   border-top-right-radius: var(--radius-xl);
 }
 
-.dark-center-popup {
-  background: var(--color-bg-card, #16213E);
+.center-popup {
+  background: var(--color-bg-card);
   border-radius: var(--radius-lg);
   width: 600rpx;
 }
@@ -288,13 +288,10 @@ function cancelAddDialog() {
 }
 
 .custom-field {
-  background: var(--color-bg-input, rgba(255, 255, 255, 0.05));
+  background: var(--color-bg-input);
+  border: 1rpx solid var(--color-border);
   border-radius: 16rpx;
   padding: 4rpx 14rpx;
-}
-
-.inner-input {
-  background: transparent !important;
 }
 
 .add-ext-btn {

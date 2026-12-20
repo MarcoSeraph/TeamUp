@@ -340,7 +340,7 @@ flowchart TD
 
 ---
 
-#### - [ ] Task 3.3: 改造战术板 Canvas 与配套控件（`PitchBoard`、`FormationSelector`、`PlayerListDrawer`）
+#### - [x] Task 3.3: 改造战术板 Canvas 与配套控件（`PitchBoard`、`FormationSelector`、`PlayerListDrawer`）
 - **依赖**：Task 1.2
 - **预估规模**：M（3 个文件，21 + 11 + 12 处硬编码）
 - **涉及文件**：
@@ -360,8 +360,8 @@ flowchart TD
      - 移除 `var(--color-bg-card, #16213E)`、暗底 `rgba(255, 255, 255, 0.05)` 分割线/输入框回退及 `background: transparent !important` 覆盖。
      - 抽屉面板切纯白 `var(--color-bg-card)`，搜索框切 `var(--color-bg-input)`，列表分割线切 `var(--color-divider)`。
 - **验收标准**：
-  - [ ] `FormationSelector.vue` 与 `PlayerListDrawer.vue` 无 `#16213E` 及 `rgba(255, 255, 255, 0.0x)` 残留。
-  - [ ] `PitchBoard.vue` 草皮已提亮且 Canvas 色值收拢为具名常量，拖拽/点击交互逻辑零改动。
+  - [x] `FormationSelector.vue` 与 `PlayerListDrawer.vue` 无 `#16213E` 及 `rgba(255, 255, 255, 0.0x)` 残留。
+  - [x] `PitchBoard.vue` 草皮已提亮且 Canvas 色值收拢为具名常量，拖拽/点击交互逻辑零改动。
 - **验证命令**：
   ```bash
   grep -niE "(#1a1a2e|#16213e|#0f3460|#232946|rgba\(255,\s*255,\s*255,\s*0\.0)" client-mp/src/components/tactical/FormationSelector.vue client-mp/src/components/tactical/PlayerListDrawer.vue || echo "CLEAN"
