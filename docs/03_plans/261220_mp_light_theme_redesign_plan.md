@@ -231,7 +231,7 @@ flowchart TD
 
 ---
 
-#### - [ ] Task 2.3: 改造数据榜单（`stats/leaderboard.vue`）与球员统计弹窗（`PlayerStatsDetail.vue`）
+#### - [x] Task 2.3: 改造数据榜单（`stats/leaderboard.vue`）与球员统计弹窗（`PlayerStatsDetail.vue`）
 - **依赖**：Task 1.3
 - **预估规模**：S（2 个文件）
 - **涉及文件**：
@@ -246,8 +246,8 @@ flowchart TD
      - 弹窗容器、头部摘要区、数据统计条、标签与分割线全部切至 `--color-bg-card` / `--color-bg-elevated` / `--color-border` / `--color-primary` / `--color-accent`。
      - 确保 `wd-popup` 内层无遗留深色底覆写。
 - **验收标准**：
-  - [ ] 两文件无暗色硬编码与旧 `#10B981` / `rgba(16, 185, 129, ...)` 残留。
-  - [ ] 前三名荣誉徽章与个人统计弹窗在白底上清晰锐利。
+  - [x] 两文件无暗色硬编码与旧 `#10B981` / `rgba(16, 185, 129, ...)` 残留。
+  - [x] 前三名荣誉徽章与个人统计弹窗在白底上清晰锐利。
 - **验证命令**：
   ```bash
   grep -niE "(#1a1a2e|#16213e|#0f3460|#232946|#10b981|rgba\(16,\s*185,\s*129|rgba\(255,\s*255,\s*255,\s*0\.0)" client-mp/src/pages/stats/leaderboard.vue client-mp/src/components/PlayerStatsDetail.vue || echo "CLEAN"

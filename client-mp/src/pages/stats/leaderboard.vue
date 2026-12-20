@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useLeaderboards } from '@/views/stats/hooks/useLeaderboards'
 import PlayerStatsDetail from '@/components/PlayerStatsDetail.vue'
+import CustomNavbar from '@/components/CustomNavbar.vue'
 
 const {
   activeTab,
@@ -31,6 +32,7 @@ function openPlayerDetail(userId: number, nickname: string) {
 
 <template>
   <view class="leaderboard-page">
+    <CustomNavbar title="数据" />
     <view class="page-content">
       <!-- Tab bar -->
       <view class="tab-bar">
@@ -198,15 +200,15 @@ function openPlayerDetail(userId: number, nickname: string) {
   gap: 8rpx;
   padding: 24rpx 16rpx;
   border-radius: var(--radius-md);
-  background: var(--glass-bg);
-  backdrop-filter: blur(24rpx);
-  border: 3rpx solid transparent;
+  background: var(--color-bg-card);
+  border: 3rpx solid var(--color-border);
+  box-shadow: var(--shadow-card);
 }
 
 .tab-item.active {
-  background: rgba(16, 185, 129, 0.1);
+  background: var(--color-primary-soft);
   border-color: var(--color-primary);
-  box-shadow: 0 4rpx 24rpx rgba(16, 185, 129, 0.15);
+  box-shadow: var(--shadow-primary);
 }
 
 .tab-icon {
@@ -241,8 +243,8 @@ function openPlayerDetail(userId: number, nickname: string) {
 
 .filter-chip.active {
   background: var(--color-primary);
-  color: #fff;
-  box-shadow: 0 4rpx 16rpx rgba(16, 185, 129, 0.3);
+  color: var(--color-text-inverse);
+  box-shadow: var(--shadow-primary);
 }
 
 /* Total Info */
@@ -315,7 +317,7 @@ function openPlayerDetail(userId: number, nickname: string) {
   justify-content: center;
   font-size: 32rpx;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-text-inverse);
   flex-shrink: 0;
 }
 

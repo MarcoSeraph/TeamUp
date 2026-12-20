@@ -63,7 +63,7 @@ function getTypeColor(type: string): string {
   const map: Record<string, string> = {
     friendly: 'var(--color-primary)',
     league: 'var(--color-accent)',
-    cup: '#E879F9',
+    cup: 'var(--color-info)',
   }
   return map[type] || 'var(--color-text-muted)'
 }
@@ -194,8 +194,8 @@ function totalAssists(): number {
   gap: 4rpx;
   padding: 24rpx 16rpx;
   border-radius: var(--radius-md);
-  background: var(--glass-bg);
-  border: 2rpx solid var(--glass-border);
+  background: var(--color-bg-elevated);
+  border: 2rpx solid var(--color-border);
 }
 
 .summary-icon {
@@ -215,18 +215,18 @@ function totalAssists(): number {
 }
 
 .goals-card {
-  border-color: rgba(16, 185, 129, 0.2);
-  background: rgba(16, 185, 129, 0.08);
+  border-color: var(--color-primary-soft);
+  background: var(--color-primary-soft);
 }
 
 .assists-card {
-  border-color: rgba(245, 158, 11, 0.2);
-  background: rgba(245, 158, 11, 0.08);
+  border-color: var(--color-accent-soft);
+  background: var(--color-accent-soft);
 }
 
 .matches-card {
-  border-color: rgba(99, 102, 241, 0.2);
-  background: rgba(99, 102, 241, 0.08);
+  border-color: var(--color-info-soft);
+  background: var(--color-info-soft);
 }
 
 /* Loading & Empty */
@@ -262,8 +262,8 @@ function totalAssists(): number {
   justify-content: space-between;
   padding: 28rpx 32rpx;
   border-radius: var(--radius-md);
-  background: var(--glass-bg);
-  border: 2rpx solid var(--glass-border);
+  background: var(--color-bg-elevated);
+  border: 2rpx solid var(--color-border);
 }
 
 .record-left {
@@ -322,17 +322,17 @@ function totalAssists(): number {
 }
 
 .goals .stat-num {
-  color: var(--color-primary-light);
+  color: var(--color-primary);
 }
 
 .assists .stat-num {
-  color: var(--color-accent-light);
+  color: var(--color-accent);
 }
 </style>
 
 <style lang="scss">
 .stats-detail-popup {
-  background: var(--color-bg);
+  background: var(--color-bg-card);
   border-top-left-radius: var(--radius-xl);
   border-top-right-radius: var(--radius-xl);
 }
