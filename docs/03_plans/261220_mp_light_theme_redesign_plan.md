@@ -181,7 +181,7 @@ flowchart TD
 
 ### Phase 2: 4 个核心 Tab 页与登录入口
 
-#### - [ ] Task 2.1: 改造首页（`home/index.vue`）与个人中心（`profile/index.vue`）绿茵头图与浅色卡片
+#### - [x] Task 2.1: 改造首页（`home/index.vue`）与个人中心（`profile/index.vue`）绿茵头图与浅色卡片
 - **依赖**：Task 1.3
 - **预估规模**：S（2 个文件）
 - **涉及文件**：
@@ -197,8 +197,8 @@ flowchart TD
      - `home/index.vue`：将旧 `#10B981` / `rgba(16, 185, 129, ...)` / 暗底边框替换为 `--color-primary`、`--color-primary-soft`、`--color-accent`、`--color-accent-soft`；数据概览卡、快捷操作卡、即将开赛卡及 pending 锁定提示均使用纯白 `.glass-card` + 深炭字。
      - `profile/index.vue`：移除底部约 L952/L957 为深色模式写的 `background: transparent !important` 覆盖与暗色硬编码；资料编辑弹窗、菜单卡片、退出登录按钮（危险红语义）全部对齐浅色 Tokens。
 - **验收标准**：
-  - [ ] 两页 `CustomNavbar` 均使用 `variant="hero"`，与 `pages.json` 白色胶囊匹配。
-  - [ ] 除头图内悬浮胶囊白名单外，两页无暗色硬编码及旧 `#10B981` 残留。
+  - [x] 两页 `CustomNavbar` 均使用 `variant="hero"`，与 `pages.json` 白色胶囊匹配。
+  - [x] 除头图内悬浮胶囊白名单外，两页无暗色硬编码及旧 `#10B981` 残留。
 - **验证命令**：
   ```bash
   grep -niE "(#1a1a2e|#16213e|#0f3460|#232946|#10b981|rgba\(16,\s*185,\s*129)" client-mp/src/pages/home/index.vue client-mp/src/pages/profile/index.vue || echo "CLEAN"

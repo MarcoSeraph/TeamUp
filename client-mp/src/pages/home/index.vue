@@ -4,6 +4,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '@/stores/user'
 import { useHome } from '@/views/home/hooks/useHome'
 import { navTo, navTab } from '@/utils/nav'
+import CustomNavbar from '@/components/CustomNavbar.vue'
 
 const userStore = useUserStore()
 const { branchStore, stats, upcomingMatches, loading, loadData } = useHome()
@@ -55,12 +56,23 @@ function getStatusText(status: string): string {
 function getStatusColor(status: string): string {
   const map: Record<string, string> = {
     open: 'var(--color-success)',
-    full: 'var(--color-warning)',
+    full: 'var(--color-accent)',
     closed: 'var(--color-text-muted)',
     completed: 'var(--color-text-muted)',
     cancelled: 'var(--color-danger)',
   }
   return map[status] || 'var(--color-text-muted)'
+}
+
+function getStatusBg(status: string): string {
+  const map: Record<string, string> = {
+    open: 'var(--color-success-soft)',
+    full: 'var(--color-accent-soft)',
+    closed: 'var(--color-bg-subtle)',
+    completed: 'var(--color-bg-subtle)',
+    cancelled: 'var(--color-danger-soft)',
+  }
+  return map[status] || 'var(--color-bg-subtle)'
 }
 
 function goMatchDetail(id: number) {
@@ -91,20 +103,10 @@ onMounted(() => {
 
 <template>
   <view class="home-page">
-    <!-- Pending Lock Screen -->
-    <view v-if="userStore.userInfo?.role === 'pending'" class="pending-lock">
-      <view class="pending-emoji">🏟️</view>
-      <view class="pending-message">
-        <text>您的账号已被记录，请联系队长或管理员通过审核。</text>
-        <text>审核通过后，您将能够查看和报名比赛。</text>
-      </view>
-    </view>
-
-    <!-- Regular Home Page (Approved) -->
-    <view v-else class="home-content">
+    <view class="home-hero">
+      <CustomNavbar title="TeamUp" variant="hero" />
       <!-- Header -->
-      <view class="home-header">
-        <view class="header-bg"></view>
+      <view v-if="userStore.userInfo?.role !== 'pending'" class="home-header">
         <view class="header-content">
           <view class="greeting-section">
             <view class="greeting-top-row">
@@ -135,12 +137,24 @@ onMounted(() => {
           </view>
         </view>
       </view>
+    </view>
 
+    <!-- Pending Lock Screen -->
+    <view v-if="userStore.userInfo?.role === 'pending'" class="pending-lock">
+      <view class="pending-emoji">🏟️</view>
+      <view class="pending-message glass-card">
+        <text>您的账号已被记录，请联系队长或管理员通过审核。</text>
+        <text>审核通过后，您将能够查看和报名比赛。</text>
+      </view>
+    </view>
+
+    <!-- Regular Home Page (Approved) -->
+    <view v-else class="home-content">
       <!-- Stats Cards -->
       <view class="stats-section">
         <view class="stats-grid">
           <view class="stat-card glass-card">
-            <view class="stat-icon" style="background: rgba(16, 185, 129, 0.15)">
+            <view class="stat-icon" style="background: var(--color-primary-soft)">
               <wd-icon name="calendar" color="var(--color-primary)" size="22px" />
             </view>
             <view class="stat-info">
@@ -150,7 +164,7 @@ onMounted(() => {
           </view>
 
           <view class="stat-card glass-card">
-            <view class="stat-icon" style="background: rgba(245, 158, 11, 0.15)">
+            <view class="stat-icon" style="background: var(--color-accent-soft)">
               <wd-icon name="check-circle" color="var(--color-accent)" size="22px" />
             </view>
             <view class="stat-info">
@@ -160,8 +174,8 @@ onMounted(() => {
           </view>
 
           <view class="stat-card glass-card">
-            <view class="stat-icon" style="background: rgba(99, 102, 241, 0.15)">
-              <wd-icon name="flag" color="#818CF8" size="22px" />
+            <view class="stat-icon" style="background: var(--color-info-soft)">
+              <wd-icon name="flag" color="var(--color-info)" size="22px" />
             </view>
             <view class="stat-info">
               <text class="stat-value">{{ stats.total_played }}</text>
@@ -179,13 +193,13 @@ onMounted(() => {
           @click="goCreateMatch"
         >
           <view class="action-icon-wrap">
-            <wd-icon name="add" size="24px" color="#fff" />
+            <wd-icon name="add" size="24px" color="var(--color-text-inverse)" />
           </view>
           <text class="action-text">发起比赛</text>
         </view>
         <view class="action-btn secondary-action glass-card" @click="goMatchList">
           <view class="action-icon-wrap accent">
-            <wd-icon name="search" size="24px" color="#fff" />
+            <wd-icon name="search" size="24px" color="var(--color-text-inverse)" />
           </view>
           <text class="action-text">查看全部</text>
         </view>
@@ -221,7 +235,11 @@ onMounted(() => {
               <view v-else></view>
               <text
                 class="match-status"
-                :style="{ color: getStatusColor(match.status), borderColor: getStatusColor(match.status) }"
+                :style="{
+                  color: getStatusColor(match.status),
+                  background: getStatusBg(match.status),
+                  borderColor: 'transparent',
+                }"
               >
                 {{ getStatusText(match.status) }}
               </text>
@@ -271,53 +289,40 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 80vh;
+  min-height: 70vh;
   padding: 48rpx;
+  box-sizing: border-box;
 }
 
 .pending-emoji {
   font-size: 96rpx;
-  margin-bottom: 48rpx;
+  margin-bottom: 24rpx;
 }
 
 .pending-message {
-  margin-top: 48rpx;
+  margin-top: 24rpx;
+  padding: 48rpx 40rpx;
   text-align: center;
   color: var(--color-text-secondary);
   font-size: 30rpx;
   line-height: 1.6;
   display: flex;
   flex-direction: column;
+  gap: 12rpx;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.home-header {
+.home-hero {
   position: relative;
-  padding: 32rpx 40rpx 48rpx;
-  overflow: hidden;
-}
-
-.header-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
   background: var(--gradient-hero);
   border-bottom-left-radius: 48rpx;
   border-bottom-right-radius: 48rpx;
 }
 
-.header-bg::after {
-  content: '';
-  position: absolute;
-  top: -50%;
-  right: -20%;
-  width: 400rpx;
-  height: 400rpx;
-  background: var(--color-primary);
-  border-radius: 50%;
-  opacity: 0.08;
-  filter: blur(80rpx);
+.home-header {
+  position: relative;
+  padding: 8rpx 40rpx 72rpx;
 }
 
 .header-content {
@@ -325,7 +330,6 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: env(safe-area-inset-top);
 }
 
 .greeting-section {
@@ -342,18 +346,17 @@ onMounted(() => {
 
 .greeting-text {
   font-size: 28rpx;
-  color: var(--color-text-secondary);
+  color: var(--color-text-inverse-secondary);
 }
 
 .home-branch-pill {
   display: inline-flex;
   align-items: center;
   gap: 6rpx;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1.5rpx solid rgba(47, 107, 255, 0.25);
+  background: rgba(255, 255, 255, 0.18);
+  border: 1rpx solid rgba(255, 255, 255, 0.28);
   padding: 6rpx 16rpx;
   border-radius: 28rpx;
-  box-shadow: 0 4rpx 12rpx rgba(47, 107, 255, 0.1);
 }
 
 .pill-dot {
@@ -363,12 +366,12 @@ onMounted(() => {
 .pill-name {
   font-size: 24rpx;
   font-weight: 600;
-  color: #2f6bff;
+  color: var(--color-text-inverse);
 }
 
 .pill-arrow {
   font-size: 20rpx;
-  color: #2f6bff;
+  color: var(--color-text-inverse);
   margin-left: 2rpx;
 }
 
@@ -376,16 +379,16 @@ onMounted(() => {
   font-size: 20rpx;
   padding: 4rpx 12rpx;
   border-radius: 8rpx;
-  background: #f0f5ff;
-  color: #2f6bff;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
   font-weight: 500;
-  border: 1rpx solid rgba(47, 107, 255, 0.2);
+  border: 1rpx solid var(--color-primary-soft);
 }
 
 .user-name {
   font-size: 48rpx;
   font-weight: 700;
-  color: var(--color-text);
+  color: var(--color-text-inverse);
 }
 
 .avatar-ring {
@@ -393,26 +396,34 @@ onMounted(() => {
   height: 96rpx;
   border-radius: 50%;
   padding: 4rpx;
-  background: var(--gradient-primary);
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-card);
 }
 
 .avatar-inner {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: var(--color-bg-card);
+  background: var(--color-bg-elevated);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 36rpx;
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+.home-content {
+  position: relative;
+  z-index: 1;
 }
 
 /* Stats */
 .stats-section {
+  position: relative;
+  z-index: 2;
   padding: 0 40rpx;
-  margin-top: -16rpx;
+  margin-top: -32rpx;
 }
 
 .stats-grid {

@@ -8,6 +8,7 @@ import { navTo } from '@/utils/nav'
 import { resolveAssetUrl } from '@/utils/asset'
 import { validateUsername } from '@/utils/username'
 import PlayerStatsDetail from '@/components/PlayerStatsDetail.vue'
+import CustomNavbar from '@/components/CustomNavbar.vue'
 
 const userStore = useUserStore()
 
@@ -260,36 +261,36 @@ function comingSoon() {
 
 <template>
   <view class="profile-page">
-    <!-- Header -->
-    <view class="profile-header">
-      <view class="header-bg-shape"></view>
-      <view class="header-bg-shape-2"></view>
-
-      <view class="header-content">
-        <view class="avatar-section">
-          <view class="avatar-outer">
-            <view class="avatar-ring">
-              <view class="avatar-inner">
-                <image
-                  v-if="userStore.userInfo.avatar_url"
-                  :src="resolveAssetUrl(userStore.userInfo.avatar_url)"
-                  class="avatar-img"
-                  mode="aspectFill"
-                />
-                <text v-else>{{ (userStore.userInfo.nickname || 'U').charAt(0) }}</text>
+    <view class="profile-hero">
+      <CustomNavbar title="我的" variant="hero" />
+      <!-- Header -->
+      <view class="profile-header">
+        <view class="header-content">
+          <view class="avatar-section">
+            <view class="avatar-outer">
+              <view class="avatar-ring">
+                <view class="avatar-inner">
+                  <image
+                    v-if="userStore.userInfo.avatar_url"
+                    :src="resolveAssetUrl(userStore.userInfo.avatar_url)"
+                    class="avatar-img"
+                    mode="aspectFill"
+                  />
+                  <text v-else>{{ (userStore.userInfo.nickname || 'U').charAt(0) }}</text>
+                </view>
               </view>
             </view>
-          </view>
-          <view class="user-primary">
-            <text class="user-nickname">{{ userStore.userInfo.nickname || '球友' }}</text>
-            <text class="user-username">@{{ userStore.userInfo.username || 'user' }}</text>
+            <view class="user-primary">
+              <text class="user-nickname">{{ userStore.userInfo.nickname || '球友' }}</text>
+              <text class="user-username">@{{ userStore.userInfo.username || 'user' }}</text>
+            </view>
           </view>
         </view>
       </view>
     </view>
 
     <!-- Stats -->
-    <view class="stats-row">
+    <view class="stats-row glass-card">
       <view class="stat-item">
         <text class="stat-number">{{ totalPlayed }}</text>
         <text class="stat-desc">参与场次</text>
@@ -355,7 +356,7 @@ function comingSoon() {
     <!-- Menu -->
     <view class="menu-section">
       <view class="menu-item glass-card" @click="openEditProfile">
-        <view class="menu-icon-wrap" style="background: rgba(16, 185, 129, 0.12)">
+        <view class="menu-icon-wrap" style="background: var(--color-primary-soft)">
           <wd-icon name="edit" size="20px" color="var(--color-primary)" />
         </view>
         <text class="menu-text">编辑资料</text>
@@ -368,7 +369,7 @@ function comingSoon() {
         class="menu-item glass-card"
         @click="goPlayerManagement"
       >
-        <view class="menu-icon-wrap" style="background: rgba(16, 185, 129, 0.12)">
+        <view class="menu-icon-wrap" style="background: var(--color-primary-soft)">
           <wd-icon name="usergroup" size="20px" color="var(--color-primary)" />
         </view>
         <text class="menu-text">球员管理</text>
@@ -381,15 +382,15 @@ function comingSoon() {
         class="menu-item glass-card"
         @click="goUniformStats"
       >
-        <view class="menu-icon-wrap" style="background: rgba(14, 165, 233, 0.12)">
-          <wd-icon name="chart-bar" size="20px" color="#0EA5E9" />
+        <view class="menu-icon-wrap" style="background: var(--color-info-soft)">
+          <wd-icon name="chart-bar" size="20px" color="var(--color-info)" />
         </view>
         <text class="menu-text">队服与体能统计</text>
         <wd-icon name="arrow-right" size="16px" color="var(--color-text-muted)" />
       </view>
 
       <view class="menu-item glass-card" @click="comingSoon">
-        <view class="menu-icon-wrap" style="background: rgba(245, 158, 11, 0.12)">
+        <view class="menu-icon-wrap" style="background: var(--color-accent-soft)">
           <wd-icon name="order-ascending" size="20px" color="var(--color-accent)" />
         </view>
         <text class="menu-text">我的比赛记录</text>
@@ -397,15 +398,15 @@ function comingSoon() {
       </view>
 
       <view class="menu-item glass-card" @click="comingSoon">
-        <view class="menu-icon-wrap" style="background: rgba(99, 102, 241, 0.12)">
-          <wd-icon name="info-circle" size="20px" color="#818CF8" />
+        <view class="menu-icon-wrap" style="background: var(--color-info-soft)">
+          <wd-icon name="info-circle" size="20px" color="var(--color-info)" />
         </view>
         <text class="menu-text">关于 TeamUp</text>
         <wd-icon name="arrow-right" size="16px" color="var(--color-text-muted)" />
       </view>
 
       <view class="menu-item glass-card" @click="handleLogout">
-        <view class="menu-icon-wrap" style="background: rgba(239, 68, 68, 0.12)">
+        <view class="menu-icon-wrap" style="background: var(--color-danger-soft)">
           <wd-icon name="error-circle" size="20px" color="var(--color-danger)" />
         </view>
         <text class="menu-text logout-text">退出登录</text>
@@ -453,7 +454,7 @@ function comingSoon() {
                 />
                 <text v-else>{{ (editNickname || 'U').charAt(0) }}</text>
                 <view class="avatar-edit-overlay">
-                  <wd-icon name="camera" size="18px" color="#fff" />
+                  <wd-icon name="camera" size="18px" color="var(--color-text-inverse)" />
                 </view>
               </view>
             </view>
@@ -580,35 +581,16 @@ function comingSoon() {
 }
 
 /* Header */
+.profile-hero {
+  position: relative;
+  background: var(--gradient-hero);
+  border-bottom-left-radius: 48rpx;
+  border-bottom-right-radius: 48rpx;
+}
+
 .profile-header {
   position: relative;
-  padding: 48rpx 40rpx 64rpx;
-  padding-top: calc(env(safe-area-inset-top) + 48rpx);
-  overflow: hidden;
-}
-
-.header-bg-shape {
-  position: absolute;
-  top: -160rpx;
-  left: -120rpx;
-  width: 500rpx;
-  height: 500rpx;
-  background: var(--color-primary);
-  border-radius: 50%;
-  opacity: 0.06;
-  filter: blur(120rpx);
-}
-
-.header-bg-shape-2 {
-  position: absolute;
-  top: -40rpx;
-  right: -80rpx;
-  width: 360rpx;
-  height: 360rpx;
-  background: var(--color-accent);
-  border-radius: 50%;
-  opacity: 0.05;
-  filter: blur(100rpx);
+  padding: 24rpx 40rpx 96rpx;
 }
 
 .header-content {
@@ -633,8 +615,7 @@ function comingSoon() {
   height: 144rpx;
   border-radius: 50%;
   padding: 6rpx;
-  background: var(--gradient-primary);
-  box-shadow: 0 8rpx 40rpx rgba(16, 185, 129, 0.3);
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .avatar-inner {
@@ -661,25 +642,22 @@ function comingSoon() {
 .user-nickname {
   font-size: 44rpx;
   font-weight: 800;
-  color: var(--color-text);
+  color: var(--color-text-inverse);
 }
 
 .user-username {
   font-size: 28rpx;
-  color: var(--color-text-muted);
+  color: var(--color-text-inverse-secondary);
 }
 
 /* Stats */
 .stats-row {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: stretch;
-  margin: 0 40rpx 40rpx;
+  margin: -56rpx 40rpx 40rpx;
   padding: 40rpx 32rpx;
-  background: var(--glass-bg);
-  backdrop-filter: blur(40rpx);
-  border: 2rpx solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--glass-shadow);
 }
 
 .stat-item {
@@ -722,11 +700,11 @@ function comingSoon() {
 }
 
 .goal-color {
-  color: var(--color-primary-light);
+  color: var(--color-primary);
 }
 
 .assist-color {
-  color: var(--color-accent-light);
+  color: var(--color-accent);
 }
 
 /* Info Card */
@@ -832,7 +810,7 @@ function comingSoon() {
   flex-direction: column;
   height: 80vh;
   padding: 40rpx 0 0;
-  background: var(--color-bg);
+  background: var(--color-bg-card);
   border-radius: 32rpx 32rpx 0 0;
 }
 
@@ -871,6 +849,8 @@ function comingSoon() {
 .large-avatar-ring {
   width: 180rpx;
   height: 180rpx;
+  background: var(--gradient-primary);
+  box-shadow: var(--shadow-primary);
 }
 
 .avatar-edit-overlay {
@@ -879,7 +859,7 @@ function comingSoon() {
   left: 0;
   right: 0;
   height: 30%;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--color-bg-mask);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -929,9 +909,9 @@ function comingSoon() {
   border-top: 2rpx solid var(--color-divider);
 }
 
-/* Custom Input Field styles to match dark theme */
+/* Custom Input Field styles */
 .custom-field {
-  background: var(--color-bg-card);
+  background: var(--color-bg-input);
   border-radius: var(--radius-sm);
   padding: 10rpx 14rpx;
 }
@@ -944,15 +924,5 @@ function comingSoon() {
 <style lang="scss">
 .edit-popup {
   background: transparent;
-}
-
-.inner-input {
-  background: transparent !important;
-}
-
-.picker-cell {
-  .wd-picker__cell {
-    background: transparent !important;
-  }
 }
 </style>
