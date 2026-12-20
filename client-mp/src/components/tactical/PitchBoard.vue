@@ -75,7 +75,7 @@ const PITCH_COLORS = {
   playerGradients: {
     gk: ['#F59E0B', '#D97706'],
     def: ['#3B82F6', '#2563EB'],
-    mid: ['#10B981', '#059669'],
+    mid: ['#22C55E', '#16A34A'],
     fwd: ['#EF4444', '#DC2626'],
     default: ['#64748B', '#475569'],
   } as Record<string, [string, string]>,
