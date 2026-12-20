@@ -401,7 +401,7 @@ flowchart TD
 
 ### Phase 4: 管理分包与全量巡检收尾
 
-#### - [ ] Task 4.1: 改造管理分包 3 页（`players.vue`、`uniform-stats.vue`、`match-stats.vue`）
+#### - [x] Task 4.1: 改造管理分包 3 页（`players.vue`、`uniform-stats.vue`、`match-stats.vue`）
 - **依赖**：Task 1.2
 - **预估规模**：M（3 个文件，18 + 15 + 2 处硬编码）
 - **涉及文件**：
@@ -419,8 +419,8 @@ flowchart TD
   3. **`match-stats.vue`（2 处硬编码）**：
      - 比分录入卡片、标题条、进度/保存按钮及 `wd-input-number` 步进器全面对齐浅色 Tokens。
 - **验收标准**：
-  - [ ] 3 个管理页无暗色硬编码与多余局部 CSS 变量覆写块。
-  - [ ] 球衣颜色示意清晰保留，审核/比分录入控件在浅色下对比度充足。
+  - [x] 3 个管理页无暗色硬编码与多余局部 CSS 变量覆写块。
+  - [x] 球衣颜色示意清晰保留，审核/比分录入控件在浅色下对比度充足。
 - **验证命令**：
   ```bash
   grep -niE "(#1a1a2e|#16213e|#0f3460|#232946|#10b981|rgba\(255,\s*255,\s*255,\s*0\.0)" client-mp/src/pagesAdmin/admin/players.vue client-mp/src/pagesAdmin/admin/uniform-stats.vue client-mp/src/pagesAdmin/admin/match-stats.vue || echo "CLEAN"

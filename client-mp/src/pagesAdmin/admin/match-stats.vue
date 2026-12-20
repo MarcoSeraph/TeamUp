@@ -194,7 +194,7 @@ onLoad((options) => {
   justify-content: center;
   font-size: 28rpx;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-text-inverse);
   flex-shrink: 0;
 }
 
@@ -250,8 +250,8 @@ onLoad((options) => {
 }
 
 .counter-btn.plus {
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--gradient-primary);
+  color: var(--color-text-inverse);
 }
 
 .counter-btn:active {

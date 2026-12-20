@@ -260,20 +260,6 @@ onMounted(() => {
 
 <style scoped>
 .uniform-page {
-  /* Light Theme overrides（对齐 H5 UniformStatsPage 的页面级亮色主题） */
-  --color-bg: #F8FAFC;
-  --color-bg-card: #FFFFFF;
-  --color-bg-elevated: #F1F5F9;
-  --color-bg-input: #E2E8F0;
-  --color-text: #0F172A;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94A3B8;
-  --color-border: #E2E8F0;
-  --color-divider: #E2E8F0;
-  --glass-border: rgba(0, 0, 0, 0.06);
-  --glass-bg: rgba(255, 255, 255, 0.75);
-  --glass-shadow: 0 16rpx 64rpx rgba(148, 163, 184, 0.08);
-
   min-height: 100vh;
   background: var(--color-bg);
   color: var(--color-text);
@@ -308,7 +294,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12rpx;
-  background: var(--color-bg-card);
+  background: var(--color-bg-input);
   border-radius: var(--radius-sm);
   padding: 8rpx 20rpx;
 }
@@ -346,7 +332,7 @@ onMounted(() => {
   font-size: 26rpx;
   font-weight: 800;
   color: var(--color-primary);
-  background: rgba(16, 185, 129, 0.1);
+  background: var(--color-primary-soft);
   padding: 8rpx 16rpx;
   border-radius: 12rpx;
   flex-shrink: 0;
@@ -406,8 +392,8 @@ onMounted(() => {
   font-weight: 700;
   padding: 2rpx 16rpx;
   border-radius: 8rpx;
-  background: rgba(99, 102, 241, 0.1);
-  color: #818CF8;
+  background: var(--color-info-soft);
+  color: var(--color-info);
 }
 
 .saving-hint {
@@ -478,6 +464,7 @@ onMounted(() => {
 
 .custom-field {
   background: var(--color-bg-input);
+  border: 1rpx solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 6rpx 14rpx;
 }
@@ -490,10 +477,6 @@ onMounted(() => {
 <style lang="scss">
 .edit-popup-sheet {
   background: transparent;
-}
-
-.light-popup .inner-input {
-  background: transparent !important;
 }
 
 .custom-pagination .wd-pagination__num {

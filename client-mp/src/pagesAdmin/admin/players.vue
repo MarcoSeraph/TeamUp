@@ -208,13 +208,13 @@ onPullDownRefresh(async () => {
       <!-- FAB: Add Player -->
       <view v-if="canManage" class="fab-wrap">
         <view class="fab gradient-btn" @click="handleOpenAddDialog">
-          <wd-icon name="add" size="24px" color="#fff" />
+          <wd-icon name="add" size="24px" color="var(--color-text-inverse)" />
         </view>
       </view>
     </view>
 
     <!-- Add Player Dialog -->
-    <wd-popup v-model="showAddDialog" position="bottom" closable safe-area-inset-bottom custom-class="dark-popup sheet-popup">
+    <wd-popup v-model="showAddDialog" position="bottom" closable safe-area-inset-bottom custom-class="sheet-popup">
       <scroll-view scroll-y class="sheet-scroll">
         <view class="add-dialog">
           <view class="add-dialog-header">
@@ -290,7 +290,7 @@ onPullDownRefresh(async () => {
     </wd-popup>
 
     <!-- Position Picker (Multi-Select Checkboxes) -->
-    <wd-popup v-model="showPositionPicker" position="bottom" closable safe-area-inset-bottom custom-class="dark-popup sheet-popup">
+    <wd-popup v-model="showPositionPicker" position="bottom" closable safe-area-inset-bottom custom-class="sheet-popup">
       <view class="picker-padding">
         <text class="picker-heading">选择位置 (可多选)</text>
         <wd-checkbox-group v-model="selectedPositionsForAdd" custom-class="positions-checkbox-grid">
@@ -305,7 +305,7 @@ onPullDownRefresh(async () => {
     </wd-popup>
 
     <!-- Edit Player Ability and Position Popup -->
-    <wd-popup v-model="showEditAbilityPopup" position="bottom" closable safe-area-inset-bottom custom-class="dark-popup sheet-popup">
+    <wd-popup v-model="showEditAbilityPopup" position="bottom" closable safe-area-inset-bottom custom-class="sheet-popup">
       <scroll-view scroll-y class="sheet-scroll">
         <view class="add-dialog">
           <view class="add-dialog-header">
@@ -354,7 +354,7 @@ onPullDownRefresh(async () => {
     />
 
     <!-- Jersey Number Dialog -->
-    <wd-popup v-model="showJerseyDialog" position="center" custom-class="dark-popup jersey-popup">
+    <wd-popup v-model="showJerseyDialog" position="center" custom-class="jersey-popup">
       <view class="jersey-dialog-content">
         <text class="jersey-title">球衣号码 — {{ editingJerseyPlayer?.name || '' }}</text>
         <view class="custom-field">
@@ -439,7 +439,7 @@ onPullDownRefresh(async () => {
   width: 72rpx;
   height: 72rpx;
   border-radius: 50%;
-  background: rgba(245, 158, 11, 0.12);
+  background: var(--color-accent-soft);
   color: var(--color-accent);
   display: flex;
   align-items: center;
@@ -451,7 +451,7 @@ onPullDownRefresh(async () => {
 
 .player-jersey--editable:active {
   transform: scale(0.95);
-  background: rgba(245, 158, 11, 0.25);
+  opacity: 0.7;
 }
 
 .player-avatar {
@@ -464,7 +464,7 @@ onPullDownRefresh(async () => {
   justify-content: center;
   font-size: 32rpx;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-text-inverse);
   flex-shrink: 0;
 }
 
@@ -498,27 +498,27 @@ onPullDownRefresh(async () => {
 }
 
 .role-badge-admin {
-  background: rgba(245, 158, 11, 0.15);
+  background: var(--color-accent-soft);
   color: var(--color-accent);
 }
 
 .role-badge-captain {
-  background: rgba(59, 130, 246, 0.15);
-  color: #3B82F6;
+  background: var(--color-info-soft);
+  color: var(--color-info);
 }
 
 .role-badge-editor {
-  background: rgba(99, 102, 241, 0.1);
-  color: #818CF8;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
 }
 
 .role-badge-pending {
   color: var(--color-warning);
-  background: rgba(245, 158, 11, 0.1);
+  background: var(--color-warning-soft);
 }
 
 .role-badge-member {
-  background: rgba(107, 114, 128, 0.12);
+  background: var(--color-bg-subtle);
   color: var(--color-text-muted);
 }
 
@@ -533,7 +533,7 @@ onPullDownRefresh(async () => {
 }
 
 .meta-dot {
-  color: var(--color-divider);
+  color: var(--color-text-muted);
 }
 
 .player-action {
@@ -571,7 +571,7 @@ onPullDownRefresh(async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 40rpx rgba(16, 185, 129, 0.4);
+  box-shadow: var(--shadow-primary);
 }
 
 .fab:active {
@@ -622,6 +622,7 @@ onPullDownRefresh(async () => {
 
 .custom-field {
   background: var(--color-bg-input);
+  border: 1rpx solid var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -674,7 +675,7 @@ onPullDownRefresh(async () => {
 
 /* Clickable card */
 .player-card--clickable:active {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--color-bg-input);
 }
 
 /* Ability Badge */
@@ -686,19 +687,19 @@ onPullDownRefresh(async () => {
   text-transform: uppercase;
 }
 .ability-badge--A {
-  background: rgba(239, 68, 68, 0.15);
-  color: #EF4444;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 .ability-badge--B {
-  background: rgba(245, 158, 11, 0.15);
+  background: var(--color-accent-soft);
   color: var(--color-accent);
 }
 .ability-badge--C {
-  background: rgba(16, 185, 129, 0.15);
+  background: var(--color-primary-soft);
   color: var(--color-primary);
 }
 .ability-badge--D {
-  background: rgba(107, 114, 128, 0.15);
+  background: var(--color-bg-subtle);
   color: var(--color-text-muted);
 }
 
@@ -712,6 +713,10 @@ onPullDownRefresh(async () => {
   background: var(--color-bg-card);
   border-top-left-radius: var(--radius-xl);
   border-top-right-radius: var(--radius-xl);
+}
+
+.jersey-popup {
+  background: var(--color-bg-card);
 }
 
 .sheet-scroll {
@@ -747,9 +752,5 @@ onPullDownRefresh(async () => {
   .wd-checkbox {
     width: calc(50% - 10rpx);
   }
-}
-
-.inner-input {
-  background: transparent !important;
 }
 </style>
