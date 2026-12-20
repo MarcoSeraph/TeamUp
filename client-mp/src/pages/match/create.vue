@@ -173,7 +173,7 @@ const maxDate = new Date().getTime() + 365 * 24 * 3600 * 1000
 
       <view class="form-section glass-card">
         <view class="section-label">
-          <wd-icon name="flag" size="16px" color="#818CF8" />
+          <wd-icon name="flag" size="16px" color="var(--color-info)" />
           <text>比赛类型</text>
         </view>
 
@@ -192,7 +192,7 @@ const maxDate = new Date().getTime() + 365 * 24 * 3600 * 1000
 
       <view class="form-section glass-card">
         <view class="section-label">
-          <wd-icon name="file" size="16px" color="#818CF8" />
+          <wd-icon name="file" size="16px" color="var(--color-info)" />
           <text>补充说明</text>
         </view>
 
@@ -271,6 +271,7 @@ const maxDate = new Date().getTime() + 365 * 24 * 3600 * 1000
 
 .custom-field {
   background: var(--color-bg-input);
+  border: 1rpx solid var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -340,21 +341,16 @@ const maxDate = new Date().getTime() + 365 * 24 * 3600 * 1000
 }
 
 .type-option.active {
-  background: rgba(16, 185, 129, 0.1);
+  background: var(--color-primary-soft);
   color: var(--color-primary);
   border-color: var(--color-primary);
-  box-shadow: 0 4rpx 16rpx rgba(16, 185, 129, 0.15);
+  box-shadow: var(--shadow-card);
 }
 </style>
 
 <style lang="scss">
 /* wot 组件内部覆盖：需全局（非 scoped）作用域才能作用到组件内部（addGlobalClass） */
-.inner-input {
-  background: transparent !important;
-}
-
 .inner-textarea {
-  background: transparent !important;
   width: 100%;
 }
 

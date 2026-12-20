@@ -288,7 +288,7 @@ flowchart TD
 
 ### Phase 3: 业务二级页与战术板分包
 
-#### - [ ] Task 3.1: 改造比赛详情（`match/detail.vue`）与创建比赛（`match/create.vue`）
+#### - [x] Task 3.1: 改造比赛详情（`match/detail.vue`）与创建比赛（`match/create.vue`）
 - **依赖**：Task 1.2
 - **预估规模**：M（2 个文件，28 + 4 处硬编码）
 - **涉及文件**：
@@ -304,8 +304,8 @@ flowchart TD
      - 移除约 L353/L357 针对深色背景的 `background: transparent !important` 覆盖。
      - 确认表单分组 `.glass-card`、`wd-input`、`wd-radio`、`wd-picker`、`wd-datetime-picker`、`wd-textarea` 在浅色下边界与占位符清晰可见。
 - **验收标准**：
-  - [ ] 两文件无暗色硬编码与无必要的深色 `wd-*` 覆写。
-  - [ ] 报名/候补/请假/取消与创建比赛弹窗选择器在浅色下视觉统一。
+  - [x] 两文件无暗色硬编码与无必要的深色 `wd-*` 覆写。
+  - [x] 报名/候补/请假/取消与创建比赛弹窗选择器在浅色下视觉统一。
 - **验证命令**：
   ```bash
   grep -niE "(#1a1a2e|#16213e|#0f3460|#232946|#10b981|rgba\(255,\s*255,\s*255,\s*0\.0)" client-mp/src/pages/match/detail.vue client-mp/src/pages/match/create.vue || echo "CLEAN"

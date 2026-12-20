@@ -112,18 +112,34 @@ function getPositionLabel(pos: string): string {
 
 function getPositionColor(pos: string): string {
   const map: Record<string, string> = {
-    ST: '#EF4444',
-    LW: '#EF4444',
-    RW: '#EF4444',
-    CAM: '#10B981',
-    CM: '#10B981',
-    CDM: '#10B981',
-    CB: '#3B82F6',
-    LB: '#3B82F6',
-    RB: '#3B82F6',
-    GK: '#F59E0B',
+    ST: 'var(--color-danger)',
+    LW: 'var(--color-danger)',
+    RW: 'var(--color-danger)',
+    CAM: 'var(--color-primary)',
+    CM: 'var(--color-primary)',
+    CDM: 'var(--color-primary)',
+    CB: 'var(--color-info)',
+    LB: 'var(--color-info)',
+    RB: 'var(--color-info)',
+    GK: 'var(--color-warning)',
   }
-  return map[pos] || '#94A3B8'
+  return map[pos] || 'var(--color-text-muted)'
+}
+
+function getPositionBg(pos: string): string {
+  const map: Record<string, string> = {
+    ST: 'var(--color-danger-soft)',
+    LW: 'var(--color-danger-soft)',
+    RW: 'var(--color-danger-soft)',
+    CAM: 'var(--color-primary-soft)',
+    CM: 'var(--color-primary-soft)',
+    CDM: 'var(--color-primary-soft)',
+    CB: 'var(--color-info-soft)',
+    LB: 'var(--color-info-soft)',
+    RB: 'var(--color-info-soft)',
+    GK: 'var(--color-warning-soft)',
+  }
+  return map[pos] || 'var(--color-bg-subtle)'
 }
 
 function getStatusText(status: string): string {
@@ -140,12 +156,23 @@ function getStatusText(status: string): string {
 function getStatusColor(status: string): string {
   const map: Record<string, string> = {
     open: 'var(--color-success)',
-    full: 'var(--color-warning)',
+    full: 'var(--color-accent)',
     closed: 'var(--color-text-muted)',
     completed: 'var(--color-text-muted)',
     cancelled: 'var(--color-danger)',
   }
   return map[status] || 'var(--color-text-muted)'
+}
+
+function getStatusBg(status: string): string {
+  const map: Record<string, string> = {
+    open: 'var(--color-success-soft)',
+    full: 'var(--color-accent-soft)',
+    closed: 'var(--color-bg-subtle)',
+    completed: 'var(--color-bg-subtle)',
+    cancelled: 'var(--color-danger-soft)',
+  }
+  return map[status] || 'var(--color-bg-subtle)'
 }
 
 function goTacticalBoard() {
@@ -193,7 +220,11 @@ onUnmounted(() => {
           <text v-if="match.branch_name" class="branch-badge">📍 {{ match.branch_name }}</text>
           <text
             class="status-badge"
-            :style="{ color: getStatusColor(match.status), borderColor: getStatusColor(match.status) }"
+            :style="{
+              color: getStatusColor(match.status),
+              background: getStatusBg(match.status),
+              borderColor: 'transparent',
+            }"
           >
             {{ getStatusText(match.status) }}
           </text>
@@ -239,7 +270,7 @@ onUnmounted(() => {
 
           <view class="hero-info-item">
             <view class="info-icon-wrap">
-              <wd-icon name="money-circle" size="18px" color="#FBBF24" />
+              <wd-icon name="money-circle" size="18px" color="var(--color-accent)" />
             </view>
             <view class="info-detail">
               <text class="info-label">费用</text>
@@ -251,7 +282,7 @@ onUnmounted(() => {
 
           <view class="hero-info-item">
             <view class="info-icon-wrap">
-              <wd-icon name="usergroup" size="18px" color="#818CF8" />
+              <wd-icon name="usergroup" size="18px" color="var(--color-info)" />
             </view>
             <view class="info-detail">
               <text class="info-label">发起人</text>
@@ -311,7 +342,7 @@ onUnmounted(() => {
               <text class="player-name">{{ stat.nickname }}</text>
               <text
                 class="position-tag"
-                :style="{ background: getPositionColor(stat.position) + '20', color: getPositionColor(stat.position) }"
+                :style="{ background: getPositionBg(stat.position), color: getPositionColor(stat.position) }"
               >
                 {{ getPositionLabel(stat.position) }}
               </text>
@@ -363,7 +394,7 @@ onUnmounted(() => {
             </view>
             <text
               class="position-tag"
-              :style="{ background: getPositionColor(player.position) + '20', color: getPositionColor(player.position) }"
+              :style="{ background: getPositionBg(player.position), color: getPositionColor(player.position) }"
             >
               {{ getPositionLabel(player.position) }}
             </text>
@@ -398,7 +429,7 @@ onUnmounted(() => {
             </view>
             <text
               class="position-tag"
-              :style="{ background: getPositionColor(player.position) + '20', color: getPositionColor(player.position) }"
+              :style="{ background: getPositionBg(player.position), color: getPositionColor(player.position) }"
             >
               {{ getPositionLabel(player.position) }}
             </text>
@@ -413,7 +444,7 @@ onUnmounted(() => {
           block
           round
           :loading="submitting"
-          custom-style="background: var(--color-danger) !important; border: none !important; color: #fff !important;"
+          custom-style="background: var(--color-danger-soft); border: 1px solid var(--color-danger); color: var(--color-danger);"
           @click="handleCloseMatch"
         >
           结束比赛
@@ -463,10 +494,9 @@ onUnmounted(() => {
           custom-class="action-btn"
           :custom-style="{
             flex: actionButtonCount >= 2 ? '1' : 'auto',
-            background: 'var(--color-danger) !important',
-            border: 'none !important',
-            color: '#fff !important',
-            boxShadow: '0 4px 16px rgba(239, 68, 68, 0.3)',
+            background: 'var(--color-danger-soft)',
+            border: '1px solid var(--color-danger)',
+            color: 'var(--color-danger)',
           }"
           :loading="submitting"
           @click="handleCancel"
@@ -558,7 +588,7 @@ onUnmounted(() => {
   margin-left: 12rpx;
   font-size: 24rpx;
   color: var(--color-primary);
-  background: rgba(16, 185, 129, 0.1);
+  background: var(--color-primary-soft);
   padding: 4rpx 12rpx;
   border-radius: 8rpx;
   font-weight: bold;
@@ -609,9 +639,9 @@ onUnmounted(() => {
   font-weight: 600;
   padding: 6rpx 20rpx;
   border-radius: 40rpx;
-  background: #f0f5ff;
-  color: #2f6bff;
-  border: 1.5rpx solid rgba(47, 107, 255, 0.25);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border: 1rpx solid var(--color-primary-soft);
 }
 
 .creator-badge {
@@ -619,8 +649,8 @@ onUnmounted(() => {
   font-weight: 600;
   padding: 6rpx 20rpx;
   border-radius: 40rpx;
-  background: rgba(99, 102, 241, 0.15);
-  color: #818CF8;
+  background: var(--color-info-soft);
+  color: var(--color-info);
 }
 
 .hero-title {
@@ -780,7 +810,7 @@ onUnmounted(() => {
   text-align: center;
   font-size: 28rpx;
   color: var(--color-text-muted);
-  background: var(--glass-bg);
+  background: var(--color-bg-card);
   border-radius: var(--radius-md);
   border: 2rpx dashed var(--color-border);
 }
@@ -807,7 +837,7 @@ onUnmounted(() => {
   height: 48rpx;
   border-radius: 50%;
   background: var(--gradient-primary);
-  color: #fff;
+  color: var(--color-text-inverse);
   font-size: 24rpx;
   font-weight: 700;
   display: flex;
@@ -883,8 +913,8 @@ onUnmounted(() => {
   right: 0;
   z-index: 100;
   background: var(--color-bg-card);
-  border-top: 2rpx solid var(--glass-border);
-  backdrop-filter: blur(40rpx);
+  border-top: 1rpx solid var(--color-border);
+  box-shadow: var(--shadow-card);
   padding: 24rpx 40rpx;
   padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
 }
@@ -914,12 +944,12 @@ onUnmounted(() => {
 }
 
 .goal-badge {
-  background: rgba(239, 68, 68, 0.1);
-  color: #EF4444;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .assist-badge {
-  background: rgba(16, 185, 129, 0.1);
+  background: var(--color-primary-soft);
   color: var(--color-primary);
 }
 
@@ -938,13 +968,13 @@ onUnmounted(() => {
 }
 
 .stats-status-badge.recorded {
-  background: rgba(16, 185, 129, 0.12);
+  background: var(--color-primary-soft);
   color: var(--color-primary);
   border-color: var(--color-primary);
 }
 
 .stats-status-badge.pending {
-  background: rgba(245, 158, 11, 0.12);
+  background: var(--color-accent-soft);
   color: var(--color-accent);
   border-color: var(--color-accent);
 }
