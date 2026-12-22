@@ -8,4 +8,5 @@ client/dist/
 project.private.config.json
 .codebuddy
 .claude
+.agents
 tmp_*
